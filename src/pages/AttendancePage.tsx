@@ -294,11 +294,11 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-4 sm:space-y-6 ${locked ? 'pb-36 md:pb-0' : ''}`}>
       {/* Page Header + Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-ink">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-ink leading-snug">
             {locked ? `الحضور والغياب — ${defaultClass?.name ?? ''}` : 'الحضور والغياب'}
           </h2>
           <p className="text-sm text-muted mt-1">
@@ -443,7 +443,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
           </div>
 
           {/* Summary chips + Quick Actions */}
-          <div className="bg-surface rounded-[20px] border border-border-soft p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className={`bg-surface rounded-[20px] border border-border-soft p-4 flex-col md:flex-row md:items-center justify-between gap-4 ${locked ? 'hidden md:flex' : 'flex'}`}>
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="px-3 py-1.5 rounded-full bg-att-present-bg text-att-present text-xs font-extrabold tabular-nums">
                 حاضر: {counts.present}
@@ -474,7 +474,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
                 type="button"
                 onClick={handleSave}
                 disabled={classStudents.length === 0}
-                className="h-10 px-5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap"
+                className={`h-10 px-5 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-bold items-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap ${locked ? 'hidden md:inline-flex' : 'inline-flex'}`}
               >
                 <Save className="w-4 h-4" />
                 <span>حفظ الحضور</span>
@@ -489,6 +489,41 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
             onChangeStatus={handleStatusChange}
             onChangeNote={handleNoteChange}
           />
+
+          {/* شريط حفظ ثابت أسفل الشاشة (جوال، رابط المدرب) */}
+          {locked && (
+            <div
+              className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-surface/95 backdrop-blur border-t border-border-soft px-3 pt-2.5"
+              style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)' }}
+            >
+              <div className="flex items-center gap-2 text-[11px] font-extrabold tabular-nums mb-2 justify-center">
+                <span className="text-att-present">حاضر {counts.present}</span>
+                <span className="text-att-absent">غائب {counts.absent}</span>
+                <span className="text-att-late">متأخر {counts.late}</span>
+                <span className="text-att-excused">بعذر {counts.excused}</span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleMarkAllPresent}
+                  disabled={classStudents.length === 0}
+                  className="h-12 px-4 rounded-xl border border-att-present/35 bg-att-present-bg text-att-present text-sm font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+                >
+                  <CheckCheck className="w-4 h-4" />
+                  <span>الكل حاضر</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={classStudents.length === 0}
+                  className="flex-1 h-12 rounded-xl bg-brand-primary text-white text-base font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
+                >
+                  <Save className="w-5 h-5" />
+                  <span>حفظ الحضور</span>
+                </button>
+              </div>
+            </div>
+          )}
         </>
       ) : (
         /* Tab 2: تقرير الحضور الشهري */

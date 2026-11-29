@@ -84,7 +84,57 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   }
 
   return (
-    <div className="bg-surface rounded-[20px] border border-border-soft overflow-hidden">
+    <>
+      {/* الجوال: بطاقات كبيرة سهلة اللمس */}
+      <div className="md:hidden space-y-3">
+        {students.map((student, idx) => {
+          const rowDraft = drafts[student.id] ?? { note: '' };
+          const fullName = formatFullName(student);
+          return (
+            <div key={student.id} className="bg-surface rounded-2xl border border-border-soft p-3.5 space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="w-7 h-7 rounded-full bg-canvas text-muted text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                  {idx + 1}
+                </span>
+                <div className="w-10 h-10 rounded-full bg-brand-primary/10 text-brand-primary font-bold text-sm flex items-center justify-center shrink-0">
+                  {getInitials(fullName)}
+                </div>
+                <p className="text-[15px] font-extrabold text-ink leading-snug min-w-0 break-words">{fullName}</p>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={`حالة حضور ${fullName}`}>
+                {STATUS_BUTTONS.map((btn) => {
+                  const Icon = btn.icon;
+                  const isSelected = rowDraft.status === btn.value;
+                  return (
+                    <button
+                      key={btn.value}
+                      type="button"
+                      onClick={() => onChangeStatus(student.id, btn.value)}
+                      aria-pressed={isSelected}
+                      className={`min-h-[52px] rounded-xl border text-[12px] font-bold flex flex-col items-center justify-center gap-0.5 active:scale-[0.97] transition-all ${
+                        isSelected ? btn.activeClass : btn.idleClass
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span>{btn.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                type="text"
+                value={rowDraft.note}
+                onChange={(e) => onChangeNote(student.id, e.target.value)}
+                placeholder="ملاحظة (اختياري)"
+                className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-ink placeholder:text-muted focus:bg-surface focus:border-brand-primary focus:outline-none"
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* الشاشات الكبيرة: جدول */}
+    <div className="hidden md:block bg-surface rounded-[20px] border border-border-soft overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-right border-collapse">
           <thead>
@@ -166,5 +216,6 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
         </table>
       </div>
     </div>
+    </>
   );
 };

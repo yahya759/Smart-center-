@@ -513,9 +513,9 @@ export default function App() {
     }
     if (kind === 'attend') {
       return (
-        <div className="min-h-screen bg-canvas text-ink p-4 sm:p-6 max-w-5xl mx-auto" dir="rtl">
-          <div className="flex items-center gap-3 mb-5">
-            <Logo size={48} showRingText={false} />
+        <div className="min-h-screen bg-canvas text-ink px-3 pt-4 pb-6 sm:p-6 max-w-5xl mx-auto" dir="rtl" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
+          <div className="flex items-center gap-3 mb-4 sm:mb-5">
+            <Logo size={40} showRingText={false} />
             <p className="text-sm font-extrabold text-brand-navy">مركز سمارت الدولي التدريبي</p>
           </div>
           <AttendancePage

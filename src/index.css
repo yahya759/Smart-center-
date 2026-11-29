@@ -36,3 +36,11 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* الجوال: منع تكبير iOS عند التركيز على الحقول + تحسين اللمس */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+  button { touch-action: manipulation; }
+}
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
