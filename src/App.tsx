@@ -44,13 +44,18 @@ import {
   FluentProfile,
   Lead,
   todayISO,
+  StaffAttendance,
+  StaffStatus,
+  INITIAL_STAFF_ATTENDANCE,
+  DEFAULT_WORK_DAYS,
 } from './data/extended';
+import { StaffAttendancePage } from './pages/StaffAttendancePage';
 import { AcademicPage } from './pages/AcademicPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { MinistryPage } from './pages/MinistryPage';
 import { FluentPage } from './pages/FluentPage';
 import { LeadsPage } from './pages/LeadsPage';
-import { TeacherAttendanceView, TrainerRatingView, CertificateView } from './pages/PublicPages';
+import { TrainerRatingView, CertificateView } from './pages/PublicPages';
 import { Sidebar, NavPage } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { ToastContainer, ToastItem } from './components/Toast';
@@ -104,6 +109,8 @@ export default function App() {
   const [ministry, setMinistry] = useState<MinistryRecord[]>(() => seedMinistry(enrichClasses(INITIAL_CLASSES)));
   const [fluent, setFluent] = useState<FluentProfile[]>(() => seedFluent(enrichStudents(INITIAL_STUDENTS)));
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
+  const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>(INITIAL_STAFF_ATTENDANCE);
+  const [workDays, setWorkDays] = useState(DEFAULT_WORK_DAYS);
 
   // Hash routing for public links (#/attend/:classId, #/rate/:teacherId, #/cert/:serial)
   const [hash, setHash] = useState(window.location.hash);
@@ -463,6 +470,17 @@ export default function App() {
     showToast('تم حفظ الحضور');
   };
 
+  const handleSaveStaffAttendance = (
+    date: string,
+    entries: { teacherId: string; status: StaffStatus; note: string }[]
+  ) => {
+    setStaffAttendance((prev) => [
+      ...prev.filter((r) => !(r.date === date && entries.some((e) => e.teacherId === r.teacher_id))),
+      ...entries.map((e) => ({ id: `sa-${Date.now()}-${e.teacherId}`, teacher_id: e.teacherId, date, status: e.status, note: e.note })),
+    ]);
+    showToast('تم حفظ دوام المدربين');
+  };
+
   // Withdraw / reactivate
   const handleWithdrawStudent = (id: string) => {
     setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'withdrawn', withdrawn_at: todayISO() } : s)));
@@ -490,9 +508,27 @@ export default function App() {
   if (publicMatch) {
     const [, kind, param] = publicMatch;
     const id = decodeURIComponent(param);
+    if (kind === 'attend' && !classes.some((c) => c.id === id && !c.deleted_at)) {
+      return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">رابط الحضور غير صالح</div>;
+    }
     if (kind === 'attend') {
       return (
-        <TeacherAttendanceView classId={id} classes={classes} students={students} teachers={teachers} onSave={handleSaveAttendance} />
+        <div className="min-h-screen bg-canvas text-ink p-4 sm:p-6 max-w-5xl mx-auto" dir="rtl">
+          <div className="flex items-center gap-3 mb-5">
+            <Logo size={48} showRingText={false} />
+            <p className="text-sm font-extrabold text-brand-navy">مركز سمارت الدولي التدريبي</p>
+          </div>
+          <AttendancePage
+            students={students}
+            programs={programs}
+            classes={classes}
+            attendanceRecords={attendanceRecords}
+            lockedClassId={id}
+            onSaveAttendance={handleSaveAttendance}
+            onShowToast={showToast}
+          />
+          <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        </div>
       );
     }
     if (kind === 'rate') {
@@ -610,6 +646,8 @@ export default function App() {
               onEditTrainer={handleOpenEditTrainer}
               trainerEvals={trainerEvals}
               observations={observations}
+              staffAttendance={staffAttendance}
+              workDays={workDays}
               attendanceRecords={attendanceRecords}
               onAddObservation={(o) => {
                 setObservations((prev) => [...prev, { ...o, id: uid('ob') }]);
@@ -626,6 +664,7 @@ export default function App() {
               classes={classes}
               attendanceRecords={attendanceRecords}
               initialClassId={attendanceInitialClassId}
+              onCopyLink={copyLink}
               onSaveAttendance={handleSaveAttendance}
               onShowToast={showToast}
             />
@@ -689,6 +728,16 @@ export default function App() {
             />
           )}
 
+          {activePage === 'staff-attendance' && (
+            <StaffAttendancePage
+              teachers={teachers}
+              records={staffAttendance}
+              workDays={workDays}
+              onChangeWorkDays={setWorkDays}
+              onSave={handleSaveStaffAttendance}
+            />
+          )}
+
           {activePage === 'academic' && (
             <AcademicPage
               students={students}
@@ -699,6 +748,8 @@ export default function App() {
               placementTests={placementTests}
               convEvals={convEvals}
               expenses={expenses}
+              staffAttendance={staffAttendance}
+              workDays={workDays}
               onAddPlacement={(p) => { setPlacementTests((prev) => [...prev, { ...p, id: uid('pt') }]); showToast('تم حفظ نتيجة تحديد المستوى'); }}
               onAddConvEval={(c) => { setConvEvals((prev) => [...prev, { ...c, id: uid('ce') }]); showToast('تم حفظ تقييم المحادثة'); }}
               onAddExpense={(e) => { setExpenses((prev) => [...prev, { ...e, id: uid('ex') }]); showToast('تم حفظ المصروف'); }}

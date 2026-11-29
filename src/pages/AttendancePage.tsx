@@ -7,6 +7,7 @@ import {
   Download,
   AlertTriangle,
   Calendar,
+  Link2,
 } from 'lucide-react';
 import {
   Student,
@@ -27,6 +28,8 @@ interface AttendancePageProps {
   classes: TrainingClass[];
   attendanceRecords: AttendanceRecord[];
   initialClassId?: string | null;
+  lockedClassId?: string | null; // وضع رابط المدرب: صفحة الحضور لشعبة واحدة فقط
+  onCopyLink?: (text: string, msg: string) => void;
   onSaveAttendance: (
     classId: string,
     date: string,
@@ -47,14 +50,17 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
   classes,
   attendanceRecords,
   initialClassId,
+  lockedClassId,
+  onCopyLink,
   onSaveAttendance,
   onShowToast,
 }) => {
+  const locked = !!lockedClassId;
   const activePrograms = programs.filter((p) => !p.deleted_at);
   const activeClasses = classes.filter((c) => !c.deleted_at);
 
   const defaultClass =
-    activeClasses.find((c) => c.id === initialClassId) ?? activeClasses[0];
+    activeClasses.find((c) => c.id === (lockedClassId ?? initialClassId)) ?? activeClasses[0];
 
   const [activeTab, setActiveTab] = useState<'mark' | 'report'>('mark');
   const [selectedProgramId, setSelectedProgramId] = useState<string>(
@@ -66,7 +72,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
   const [selectedClassId, setSelectedClassId] = useState<string>(
     defaultClass?.id ?? ''
   );
-  const [selectedDate, setSelectedDate] = useState<string>('2026-11-28');
+  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().slice(0, 10));
 
   // Sync if user clicked "ابدأ تسجيل الحضور" for a specific class from dashboard
   useEffect(() => {
@@ -292,13 +298,33 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
       {/* Page Header + Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-ink">الحضور والغياب</h2>
+          <h2 className="text-2xl font-extrabold text-ink">
+            {locked ? `الحضور والغياب — ${defaultClass?.name ?? ''}` : 'الحضور والغياب'}
+          </h2>
           <p className="text-sm text-muted mt-1">
-            تسجيل الحضور اليومي للشعب واستعراض التقارير الشهرية للالتزام
+            {locked
+              ? 'سجّل حضور وغياب طلاب شعبتك لكل حصة ثم اضغط حفظ'
+              : 'تسجيل الحضور اليومي للشعب واستعراض التقارير الشهرية للالتزام'}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-surface rounded-xl border border-border-soft self-start sm:self-auto">
+        {!locked && onCopyLink && selectedClassId && (
+          <button
+            type="button"
+            onClick={() =>
+              onCopyLink(
+                `${window.location.origin}${window.location.pathname}#/attend/${selectedClassId}`,
+                'تم نسخ رابط الحضور، شاركه مع مدرب هذه الشعبة'
+              )
+            }
+            className="h-10 px-4 rounded-full bg-brand-gold hover:bg-brand-gold-hover text-brand-navy text-sm font-extrabold inline-flex items-center gap-2 transition-colors whitespace-nowrap self-start sm:self-auto"
+          >
+            <Link2 className="w-4 h-4" />
+            <span>نسخ رابط المدرب لهذه الشعبة</span>
+          </button>
+        )}
+
+        <div className={`items-center gap-1 p-1 bg-surface rounded-xl border border-border-soft self-start sm:self-auto ${locked ? 'hidden' : 'flex'}`}>
           <button
             type="button"
             onClick={() => setActiveTab('mark')}
@@ -324,11 +350,11 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
         </div>
       </div>
 
-      {activeTab === 'mark' ? (
+      {activeTab === 'mark' || locked ? (
         <>
           {/* Filters */}
           <div className="bg-surface rounded-[20px] border border-border-soft p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            <div>
+            <div className={locked ? 'hidden' : ''}>
               <label className="block text-[11px] font-bold text-muted mb-1">
                 البرنامج
               </label>
@@ -345,7 +371,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
               </select>
             </div>
 
-            <div>
+            <div className={locked ? 'hidden' : ''}>
               <label className="block text-[11px] font-bold text-muted mb-1">
                 المستوى
               </label>
@@ -362,7 +388,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
               </select>
             </div>
 
-            <div>
+            <div className={locked ? 'hidden' : ''}>
               <label className="block text-[11px] font-bold text-muted mb-1">
                 الشعبة
               </label>

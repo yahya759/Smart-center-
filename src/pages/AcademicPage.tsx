@@ -6,6 +6,8 @@ import {
   ConversationEval,
   Expense,
   ExpenseType,
+  StaffAttendance,
+  staffMonthSummary,
   EXPENSE_LABEL,
   attendancePct,
   feeRemaining,
@@ -24,6 +26,8 @@ interface Props {
   placementTests: PlacementTest[];
   convEvals: ConversationEval[];
   expenses: Expense[];
+  staffAttendance: StaffAttendance[];
+  workDays: number;
   onAddPlacement: (p: Omit<PlacementTest, 'id'>) => void;
   onAddConvEval: (c: Omit<ConversationEval, 'id'>) => void;
   onAddExpense: (e: Omit<Expense, 'id'>) => void;
@@ -38,6 +42,8 @@ export const AcademicPage: React.FC<Props> = ({
   placementTests,
   convEvals,
   expenses,
+  staffAttendance,
+  workDays,
   onAddPlacement,
   onAddConvEval,
   onAddExpense,
@@ -77,7 +83,7 @@ export const AcademicPage: React.FC<Props> = ({
   const receivable = liveStudents.reduce((a, s) => a + feeRemaining(s), 0);
   const salaries = teachers
     .filter((t) => !t.deleted_at && t.status === 'active')
-    .reduce((a, t) => a + (t.monthly_salary ?? 0), 0);
+    .reduce((a, t) => a + staffMonthSummary(t, staffAttendance, month, workDays).due, 0);
   const monthExpenses = expenses.filter((e) => e.month === month);
   const sumType = (t: ExpenseType) => monthExpenses.filter((e) => e.type === t).reduce((a, e) => a + e.amount, 0);
   const otherCosts = monthExpenses.reduce((a, e) => a + e.amount, 0);
@@ -191,7 +197,7 @@ export const AcademicPage: React.FC<Props> = ({
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             <Kpi label="إجمالي الإيرادات (المحصّل)" value={fmtMoney(revenue)} tone="primary" hint="تراكمي من رسوم الطلاب" />
             <Kpi label="رسوم متبقية على الطلاب" value={fmtMoney(receivable)} tone="warn" />
-            <Kpi label="رواتب المدربين" value={fmtMoney(salaries)} hint="شهرياً (المدربون الفعّالون)" />
+            <Kpi label="رواتب المدربين" value={fmtMoney(salaries)} hint="المستحق بعد خصم الغياب" />
             <Kpi label="الإيجار" value={fmtMoney(sumType('rent'))} hint={monthLabel(month)} />
             <Kpi label="التسوق والمستلزمات" value={fmtMoney(sumType('supplies'))} hint={monthLabel(month)} />
             <Kpi label="المصاريف التشغيلية" value={fmtMoney(sumType('operations'))} hint={monthLabel(month)} />

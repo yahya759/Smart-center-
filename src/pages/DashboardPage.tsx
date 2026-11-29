@@ -1,11 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Plus,
   Video,
-  Clock,
-  Pause,
-  Play,
-  ClipboardCheck,
   Languages,
   Award,
   Briefcase,
@@ -51,13 +47,6 @@ const PROGRAM_ICONS: Record<
   BookOpen,
 };
 
-function formatSecondsHMS(totalSeconds: number): string {
-  const hrs = Math.floor(totalSeconds / 3600);
-  const mins = Math.floor((totalSeconds % 3600) / 60);
-  const secs = totalSeconds % 60;
-  return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
-}
-
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   students,
   teachers,
@@ -81,18 +70,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const nextClass = classes.find((c) => !c.deleted_at) ?? classes[0];
   const nextClassTeacher = teachers.find((t) => t.id === nextClass?.teacher_id);
-
-  // Live running session timer (starts at 01:24:08)
-  const [elapsedSeconds, setElapsedSeconds] = useState(1 * 3600 + 24 * 60 + 8);
-  const [timerRunning, setTimerRunning] = useState(true);
-
-  useEffect(() => {
-    if (!timerRunning) return;
-    const id = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [timerRunning]);
 
   const displayedTeachers = teachers.filter((t) => !t.deleted_at).slice(0, 4);
   const displayedPrograms = programs.filter((p) => !p.deleted_at).slice(0, 5);
@@ -315,62 +292,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         {/* نسبة الحضور gauge */}
         <div className="lg:col-span-4">
           <AttendanceGauge presentPct={87} latePct={7} absentPct={6} />
-        </div>
-
-        {/* Dark Navy Card: حصة اليوم */}
-        <div className="lg:col-span-3 rounded-[20px] bg-brand-navy text-white p-5 flex flex-col justify-between relative overflow-hidden">
-          {/* Subtle decorative circular wave lines inspired by Donezo's Time Tracker */}
-          <div
-            className="absolute -left-10 -bottom-12 w-48 h-48 rounded-full border-[14px] border-brand-primary/30 pointer-events-none"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -left-16 -bottom-16 w-64 h-64 rounded-full border-[14px] border-brand-primary/20 pointer-events-none"
-            aria-hidden="true"
-          />
-
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="text-sm font-bold text-white/90">حصة اليوم</span>
-            <Clock className="w-4 h-4 text-brand-gold" />
-          </div>
-
-          <div className="relative z-10 my-4 text-center">
-            <p className="text-xs text-white/75 mb-1.5 truncate">
-              {nextClass?.name ?? 'شعبة المحادثة الصباحية (أ)'}
-            </p>
-            <div
-              dir="ltr"
-              className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-wider text-white"
-            >
-              {formatSecondsHMS(elapsedSeconds)}
-            </div>
-          </div>
-
-          <div className="relative z-10 flex items-center justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setTimerRunning((prev) => !prev)}
-              className="w-10 h-10 rounded-full bg-white text-brand-navy flex items-center justify-center hover:bg-white/90 transition-colors shrink-0"
-              aria-label={timerRunning ? 'إيقاف مؤقت' : 'استئناف المؤقت'}
-              title={timerRunning ? 'إيقاف مؤقت' : 'استئناف'}
-            >
-              {timerRunning ? (
-                <Pause className="w-4 h-4" />
-              ) : (
-                <Play className="w-4 h-4" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                nextClass && onStartClassAttendance(nextClass.id)
-              }
-              className="flex-1 h-10 px-4 rounded-full bg-brand-gold hover:bg-brand-gold-hover text-brand-navy text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-            >
-              <ClipboardCheck className="w-4 h-4" />
-              <span>سجل الحضور</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>

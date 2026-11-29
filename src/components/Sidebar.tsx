@@ -19,6 +19,7 @@ import {
   Landmark,
   Mic2,
   Megaphone,
+  CalendarCheck,
 } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -37,6 +38,7 @@ export type NavPage =
   | 'ministry'
   | 'fluent'
   | 'leads'
+  | 'staff-attendance'
   | 'settings'
   | 'help';
 
@@ -58,6 +60,7 @@ const MAIN_ITEMS: { id: NavPage; label: string; icon: React.ComponentType<{ clas
   { id: 'programs', label: 'البرامج', icon: BookOpen },
   { id: 'classes', label: 'الشعب', icon: Layers },
   { id: 'attendance', label: 'الحضور والغياب', icon: ClipboardCheck },
+  { id: 'staff-attendance', label: 'حضور المدربين', icon: CalendarCheck },
   { id: 'graduates', label: 'الخريجين', icon: GraduationCap },
   { id: 'academic', label: 'الإدارة الأكاديمية والمالية', icon: BarChart3 },
   { id: 'certificates', label: 'الشهادات', icon: Award },

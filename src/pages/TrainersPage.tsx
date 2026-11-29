@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Search, Pencil, Phone, Layers, Link2, Eye as EyeIcon } from 'lucide-react';
 import { Teacher, TrainingClass, AttendanceRecord, getInitials } from '../data/mockData';
-import { ClassObservation, TrainerEvaluation, fmtMoney, todayISO } from '../data/extended';
+import { ClassObservation, TrainerEvaluation, StaffAttendance, staffMonthSummary, monthKey, fmtMoney, todayISO } from '../data/extended';
 import { Modal, Field, inputCls, btnPrimary, Bar } from '../components/ui';
 
 interface TrainersPageProps {
@@ -11,6 +11,8 @@ interface TrainersPageProps {
   onEditTrainer: (trainer: Teacher) => void;
   trainerEvals: TrainerEvaluation[];
   observations: ClassObservation[];
+  staffAttendance: StaffAttendance[];
+  workDays: number;
   attendanceRecords: AttendanceRecord[];
   onAddObservation: (o: Omit<ClassObservation, 'id'>) => void;
   onCopyLink: (text: string, msg: string) => void;
@@ -23,6 +25,8 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
   onEditTrainer,
   trainerEvals,
   observations,
+  staffAttendance,
+  workDays,
   attendanceRecords,
   onAddObservation,
   onCopyLink,
@@ -188,6 +192,8 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
                       const rating = evs.length ? evs.reduce((a, e) => a + e.score, 0) / evs.length : null;
                       const obs = observations.filter((o) => o.teacher_id === teacher.id);
                       const obsAvg = obs.length ? Math.round(obs.reduce((a, o) => a + o.score, 0) / obs.length) : null;
+                      const sm = staffMonthSummary(teacher, staffAttendance, monthKey(todayISO()), workDays);
+                      const commit = sm.commitment ?? teacher.commitment_pct ?? 0;
                       const hours = teacherClasses.reduce((a, c) => a + (c.completed_hours ?? 0), 0);
                       const ids = new Set(teacherClasses.map((c) => c.id));
                       const recs = attendanceRecords.filter((r) => !r.deleted_at && ids.has(r.class_id));
@@ -198,13 +204,13 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
                         <>
                           <div className="flex justify-between"><span className="text-muted">الساعات التدريبية</span><span className="font-bold tabular-nums">{hours} ساعة</span></div>
                           <div>
-                            <div className="flex justify-between mb-1"><span className="text-muted">الالتزام بالدوام</span><span className="font-bold tabular-nums">{teacher.commitment_pct ?? 0}%</span></div>
-                            <Bar pct={teacher.commitment_pct ?? 0} tone="good" />
+                            <div className="flex justify-between mb-1"><span className="text-muted">الالتزام بالدوام</span><span className="font-bold tabular-nums">{commit}%</span></div>
+                            <Bar pct={commit} tone="good" />
                           </div>
                           <div className="flex justify-between"><span className="text-muted">تقييم الطلاب</span><span className="font-bold tabular-nums">{rating != null ? `${rating.toFixed(1)} / 5 (${evs.length})` : 'لا تقييمات'}</span></div>
                           <div className="flex justify-between"><span className="text-muted">الأداء الأكاديمي (حضور طلابه)</span><span className="font-bold tabular-nums">{perf != null ? `${perf}%` : '—'}</span></div>
                           <div className="flex justify-between"><span className="text-muted">الزيارات الصفية</span><span className="font-bold tabular-nums">{obs.length ? `${obs.length} • متوسط ${obsAvg}` : 'لا زيارات'}</span></div>
-                          <div className="flex justify-between"><span className="text-muted">المستحقات (الراتب الشهري)</span><span className="font-bold tabular-nums">{fmtMoney(teacher.monthly_salary ?? 0)}</span></div>
+                          <div className="flex justify-between"><span className="text-muted">المستحقات هذا الشهر</span><span className="font-bold tabular-nums">{fmtMoney(sm.due)}</span></div>
                         </>
                       );
                     })()}

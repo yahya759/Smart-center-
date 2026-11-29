@@ -280,3 +280,65 @@ export function seedFluent(students: Student[]): FluentProfile[] {
       media_consent: i % 2 === 0,
     }));
 }
+
+// ---------- حضور وغياب المدربين ----------
+export type StaffStatus = 'present' | 'absent' | 'late' | 'excused';
+export interface StaffAttendance {
+  id: string;
+  teacher_id: string;
+  date: string;
+  status: StaffStatus;
+  note: string;
+}
+export const DEFAULT_WORK_DAYS = 26;
+
+export interface StaffSummary {
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  recorded: number;
+  commitment: number | null;
+  salary: number;
+  due: number;
+  deduction: number;
+}
+
+// الأجر اليومي = الراتب ÷ أيام العمل. الحاضر والمتأخر والمجاز يُحتسبون، الغياب بدون عذر يُخصم.
+export function staffMonthSummary(
+  teacher: Teacher,
+  records: StaffAttendance[],
+  month: string,
+  workDays: number
+): StaffSummary {
+  const rs = records.filter((r) => r.teacher_id === teacher.id && monthKey(r.date) === month);
+  const c = (s: StaffStatus) => rs.filter((r) => r.status === s).length;
+  const present = c('present');
+  const late = c('late');
+  const absent = c('absent');
+  const excused = c('excused');
+  const salary = teacher.monthly_salary ?? 0;
+  const recorded = rs.length;
+  const attended = present + late + excused;
+  const due = recorded === 0 ? salary : Math.min(salary, Math.round((salary / Math.max(1, workDays)) * attended));
+  return {
+    present,
+    late,
+    absent,
+    excused,
+    recorded,
+    commitment: recorded ? Math.round(((present + late) / recorded) * 100) : null,
+    salary,
+    due,
+    deduction: salary - due,
+  };
+}
+
+export const INITIAL_STAFF_ATTENDANCE: StaffAttendance[] = [
+  { id: 'sa-1', teacher_id: 'tr-1', date: '2026-11-24', status: 'present', note: '' },
+  { id: 'sa-2', teacher_id: 'tr-1', date: '2026-11-25', status: 'present', note: '' },
+  { id: 'sa-3', teacher_id: 'tr-1', date: '2026-11-26', status: 'late', note: '' },
+  { id: 'sa-4', teacher_id: 'tr-2', date: '2026-11-24', status: 'present', note: '' },
+  { id: 'sa-5', teacher_id: 'tr-2', date: '2026-11-25', status: 'absent', note: '' },
+  { id: 'sa-6', teacher_id: 'tr-3', date: '2026-11-24', status: 'present', note: '' },
+];
