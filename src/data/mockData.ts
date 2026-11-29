@@ -19,7 +19,7 @@ export const TRAINER_SPECIALIZATION_SUGGESTIONS = [
   'لغة أعمال',
 ] as const;
 
-export type StudentStatus = 'active' | 'graduated';
+export type StudentStatus = 'active' | 'graduated' | 'withdrawn' | 'suspended';
 export type TrainerStatus = 'active' | 'on_leave';
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
 
@@ -49,6 +49,8 @@ export interface Teacher {
   phone: string;
   specialization: string;
   status: TrainerStatus;
+  monthly_salary?: number;
+  commitment_pct?: number; // الالتزام بالدوام
   created_at: string;
   deleted_at: string | null;
 }
@@ -62,6 +64,11 @@ export interface TrainingClass {
   schedule: string;
   room: string;
   max_capacity: number;
+  group_no?: string;
+  start_date?: string;
+  end_date?: string;
+  total_hours?: number;
+  completed_hours?: number;
   deleted_at: string | null;
 }
 
@@ -91,6 +98,11 @@ export interface Student {
   notes: string;
   registered_at: string;
   graduated_at: string | null;
+  age?: number;
+  fee_total?: number;
+  fee_paid?: number;
+  academic_result?: number | null; // النتيجة الأكاديمية /100
+  withdrawn_at?: string | null;
   deleted_at: string | null;
 }
 

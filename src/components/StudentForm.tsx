@@ -23,6 +23,9 @@ export interface StudentFormValues {
   program_id: string;
   class_id: string;
   notes: string;
+  age: number;
+  fee_total: number;
+  fee_paid: number;
 }
 
 interface StudentFormProps {
@@ -80,6 +83,9 @@ export const StudentForm: React.FC<StudentFormProps> = ({
       program_id: z.string().min(1, 'يرجى اختيار البرنامج'),
       class_id: z.string(),
       notes: z.string(),
+      age: z.number({ error: 'العمر مطلوب' }).min(3, 'العمر غير صحيح').max(90, 'العمر غير صحيح'),
+      fee_total: z.number({ error: 'الرسوم مطلوبة' }).min(0),
+      fee_paid: z.number({ error: 'المبلغ المدفوع مطلوب' }).min(0),
     })
     .superRefine((data, ctx) => {
       const duplicate = existingStudents.some(
@@ -117,6 +123,9 @@ export const StudentForm: React.FC<StudentFormProps> = ({
       program_id: activePrograms[0]?.id ?? '',
       class_id: '',
       notes: '',
+      age: 18,
+      fee_total: 0,
+      fee_paid: 0,
     },
   });
 
@@ -133,6 +142,9 @@ export const StudentForm: React.FC<StudentFormProps> = ({
         program_id: editingStudent.program_id,
         class_id: editingStudent.class_id ?? '',
         notes: editingStudent.notes ?? '',
+        age: editingStudent.age ?? 18,
+        fee_total: editingStudent.fee_total ?? 0,
+        fee_paid: editingStudent.fee_paid ?? 0,
       });
     } else {
       reset({
@@ -145,6 +157,9 @@ export const StudentForm: React.FC<StudentFormProps> = ({
         program_id: activePrograms[0]?.id ?? '',
         class_id: '',
         notes: '',
+        age: 18,
+        fee_total: 0,
+        fee_paid: 0,
       });
     }
   }, [open, editingStudent, reset]);
@@ -450,6 +465,25 @@ export const StudentForm: React.FC<StudentFormProps> = ({
               تُعرض الشعب المتاحة للبرنامج والمستوى المحددين فقط.
             </p>
           </div>
+
+          {/* Age & fees */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">العمر <span className="text-att-absent">*</span></label>
+              <input type="number" min={3} max={90} {...register('age', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">إجمالي الرسوم (₪)</label>
+              <input type="number" min={0} {...register('fee_total', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">المدفوع (₪)</label>
+              <input type="number" min={0} {...register('fee_paid', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+          </div>
+          {(errors.age || errors.fee_paid || errors.fee_total) && (
+            <p className="text-xs font-semibold text-att-absent">يرجى مراجعة العمر والرسوم</p>
+          )}
 
           {/* Notes */}
           <div>

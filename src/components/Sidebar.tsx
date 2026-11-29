@@ -14,6 +14,11 @@ import {
   X,
   PanelRightClose,
   PanelRightOpen,
+  BarChart3,
+  Award,
+  Landmark,
+  Mic2,
+  Megaphone,
 } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -27,6 +32,11 @@ export type NavPage =
   | 'classes'
   | 'attendance'
   | 'graduates'
+  | 'academic'
+  | 'certificates'
+  | 'ministry'
+  | 'fluent'
+  | 'leads'
   | 'settings'
   | 'help';
 
@@ -49,6 +59,11 @@ const MAIN_ITEMS: { id: NavPage; label: string; icon: React.ComponentType<{ clas
   { id: 'classes', label: 'الشعب', icon: Layers },
   { id: 'attendance', label: 'الحضور والغياب', icon: ClipboardCheck },
   { id: 'graduates', label: 'الخريجين', icon: GraduationCap },
+  { id: 'academic', label: 'الإدارة الأكاديمية والمالية', icon: BarChart3 },
+  { id: 'certificates', label: 'الشهادات', icon: Award },
+  { id: 'ministry', label: 'المعاملات الوزارية', icon: Landmark },
+  { id: 'fluent', label: 'المتحدثون بطلاقة', icon: Mic2 },
+  { id: 'leads', label: 'التسجيل والعملاء', icon: Megaphone },
 ];
 
 const GENERAL_ITEMS: { id: NavPage; label: string; icon: React.ComponentType<{ className?: string }> }[] = [

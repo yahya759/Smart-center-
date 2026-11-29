@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Smartphone, X, CheckCircle2 } from 'lucide-react';
 import {
   INITIAL_STUDENTS,
@@ -21,6 +21,36 @@ import {
   AppNotification,
   AppMessage,
 } from './data/mockData';
+import {
+  enrichStudents,
+  enrichTeachers,
+  enrichClasses,
+  seedMinistry,
+  seedFluent,
+  INITIAL_PLACEMENT,
+  INITIAL_CONV_EVALS,
+  INITIAL_TRAINER_EVALS,
+  INITIAL_OBSERVATIONS,
+  INITIAL_EXPENSES,
+  INITIAL_CERTS,
+  INITIAL_LEADS,
+  PlacementTest,
+  ConversationEval,
+  TrainerEvaluation,
+  ClassObservation,
+  Expense,
+  Certificate,
+  MinistryRecord,
+  FluentProfile,
+  Lead,
+  todayISO,
+} from './data/extended';
+import { AcademicPage } from './pages/AcademicPage';
+import { CertificatesPage } from './pages/CertificatesPage';
+import { MinistryPage } from './pages/MinistryPage';
+import { FluentPage } from './pages/FluentPage';
+import { LeadsPage } from './pages/LeadsPage';
+import { TeacherAttendanceView, TrainerRatingView, CertificateView } from './pages/PublicPages';
 import { Sidebar, NavPage } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { ToastContainer, ToastItem } from './components/Toast';
@@ -54,15 +84,34 @@ export default function App() {
   const [mobileAppModalOpen, setMobileAppModalOpen] = useState(false);
 
   // Domain state (structured identically to Supabase tables)
-  const [students, setStudents] = useState<Student[]>(INITIAL_STUDENTS);
-  const [teachers, setTeachers] = useState<Teacher[]>(INITIAL_TEACHERS);
+  const [students, setStudents] = useState<Student[]>(() => enrichStudents(INITIAL_STUDENTS));
+  const [teachers, setTeachers] = useState<Teacher[]>(() => enrichTeachers(INITIAL_TEACHERS));
   const [programs, setPrograms] = useState<Program[]>(INITIAL_PROGRAMS);
   const [levels, setLevels] = useState<LevelItem[]>(INITIAL_LEVELS);
-  const [classes, setClasses] = useState<TrainingClass[]>(INITIAL_CLASSES);
+  const [classes, setClasses] = useState<TrainingClass[]>(() => enrichClasses(INITIAL_CLASSES));
   const [enrollments, setEnrollments] = useState<EnrollmentRecord[]>(INITIAL_ENROLLMENTS);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(INITIAL_ATTENDANCE);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [messages, setMessages] = useState<AppMessage[]>(INITIAL_MESSAGES);
+
+  // Extended domain state
+  const [placementTests, setPlacementTests] = useState<PlacementTest[]>(INITIAL_PLACEMENT);
+  const [convEvals, setConvEvals] = useState<ConversationEval[]>(INITIAL_CONV_EVALS);
+  const [trainerEvals, setTrainerEvals] = useState<TrainerEvaluation[]>(INITIAL_TRAINER_EVALS);
+  const [observations, setObservations] = useState<ClassObservation[]>(INITIAL_OBSERVATIONS);
+  const [expenses, setExpenses] = useState<Expense[]>(INITIAL_EXPENSES);
+  const [certificates, setCertificates] = useState<Certificate[]>(INITIAL_CERTS);
+  const [ministry, setMinistry] = useState<MinistryRecord[]>(() => seedMinistry(enrichClasses(INITIAL_CLASSES)));
+  const [fluent, setFluent] = useState<FluentProfile[]>(() => seedFluent(enrichStudents(INITIAL_STUDENTS)));
+  const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
+
+  // Hash routing for public links (#/attend/:classId, #/rate/:teacherId, #/cert/:serial)
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   // Form modals state
   const [studentFormOpen, setStudentFormOpen] = useState(false);
@@ -94,6 +143,16 @@ export default function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  const copyLink = useCallback(
+    (text: string, msg: string) => {
+      navigator.clipboard?.writeText(text).then(
+        () => showToast(msg),
+        () => showToast(text, 'info')
+      );
+    },
+    [showToast]
+  );
 
   // Navigation helpers
   const handleNavigate = (page: NavPage) => {
@@ -147,6 +206,9 @@ export default function App() {
                 program_id: values.program_id,
                 class_id: values.class_id || null,
                 notes: values.notes ?? '',
+                age: values.age,
+                fee_total: values.fee_total,
+                fee_paid: values.fee_paid,
               }
             : s
         )
@@ -168,6 +230,11 @@ export default function App() {
         notes: values.notes ?? '',
         registered_at: today,
         graduated_at: null,
+        age: values.age,
+        fee_total: values.fee_total,
+        fee_paid: values.fee_paid,
+        academic_result: null,
+        withdrawn_at: null,
         deleted_at: null,
       };
       setStudents((prev) => [newStudent, ...prev]);
@@ -270,6 +337,7 @@ export default function App() {
                 phone: values.phone,
                 specialization: values.specialization,
                 status: values.status,
+                monthly_salary: values.monthly_salary,
               }
             : t
         )
@@ -282,6 +350,8 @@ export default function App() {
         phone: values.phone,
         specialization: values.specialization,
         status: values.status,
+        monthly_salary: values.monthly_salary,
+        commitment_pct: 100,
         created_at: today,
         deleted_at: null,
       };
@@ -393,6 +463,50 @@ export default function App() {
     showToast('تم حفظ الحضور');
   };
 
+  // Withdraw / reactivate
+  const handleWithdrawStudent = (id: string) => {
+    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'withdrawn', withdrawn_at: todayISO() } : s)));
+    showToast('تم تسجيل انسحاب الطالب');
+  };
+  const handleReactivateStudent = (id: string) => {
+    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'active', withdrawn_at: null } : s)));
+    showToast('تمت إعادة تفعيل الطالب');
+  };
+
+  const uid = (p: string) => `${p}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const studentCompletedCourses = (sid: string) =>
+    enrollments.filter((e) => e.student_id === sid && e.status === 'completed').length;
+  const studentHours = (sid: string) =>
+    enrollments
+      .filter((e) => e.student_id === sid)
+      .reduce((a, e) => {
+        const c = classes.find((x) => x.id === e.class_id);
+        if (!c) return a;
+        return a + (e.status === 'completed' ? c.total_hours ?? 0 : c.completed_hours ?? 0);
+      }, 0);
+
+  // Public routes (no sidebar / no login)
+  const publicMatch = hash.match(/^#\/(attend|rate|cert)\/(.+)$/);
+  if (publicMatch) {
+    const [, kind, param] = publicMatch;
+    const id = decodeURIComponent(param);
+    if (kind === 'attend') {
+      return (
+        <TeacherAttendanceView classId={id} classes={classes} students={students} teachers={teachers} onSave={handleSaveAttendance} />
+      );
+    }
+    if (kind === 'rate') {
+      return (
+        <TrainerRatingView
+          teacherId={id}
+          teachers={teachers}
+          onSubmit={(e) => setTrainerEvals((prev) => [...prev, { ...e, id: uid('te') }])}
+        />
+      );
+    }
+    return <CertificateView serial={id} certificates={certificates} students={students} />;
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
@@ -465,6 +579,10 @@ export default function App() {
             <StudentsPage
               students={students}
               programs={programs}
+              classes={classes}
+              attendanceRecords={attendanceRecords}
+              onWithdrawStudent={handleWithdrawStudent}
+              onReactivateStudent={handleReactivateStudent}
               onAddStudent={handleOpenAddStudent}
               onEditStudent={handleOpenEditStudent}
               onViewStudent={handleViewStudent}
@@ -490,6 +608,14 @@ export default function App() {
               classes={classes}
               onAddTrainer={handleOpenAddTrainer}
               onEditTrainer={handleOpenEditTrainer}
+              trainerEvals={trainerEvals}
+              observations={observations}
+              attendanceRecords={attendanceRecords}
+              onAddObservation={(o) => {
+                setObservations((prev) => [...prev, { ...o, id: uid('ob') }]);
+                showToast('تم حفظ الزيارة الصفية');
+              }}
+              onCopyLink={copyLink}
             />
           )}
 
@@ -551,6 +677,7 @@ export default function App() {
                 setClassFormOpen(true);
               }}
               onOpenAttendance={handleStartClassAttendance}
+              onCopyLink={copyLink}
             />
           )}
 
@@ -559,6 +686,69 @@ export default function App() {
               students={students}
               programs={programs}
               onViewStudent={handleViewStudent}
+            />
+          )}
+
+          {activePage === 'academic' && (
+            <AcademicPage
+              students={students}
+              teachers={teachers}
+              classes={classes}
+              programs={programs}
+              attendanceRecords={attendanceRecords}
+              placementTests={placementTests}
+              convEvals={convEvals}
+              expenses={expenses}
+              onAddPlacement={(p) => { setPlacementTests((prev) => [...prev, { ...p, id: uid('pt') }]); showToast('تم حفظ نتيجة تحديد المستوى'); }}
+              onAddConvEval={(c) => { setConvEvals((prev) => [...prev, { ...c, id: uid('ce') }]); showToast('تم حفظ تقييم المحادثة'); }}
+              onAddExpense={(e) => { setExpenses((prev) => [...prev, { ...e, id: uid('ex') }]); showToast('تم حفظ المصروف'); }}
+            />
+          )}
+
+          {activePage === 'certificates' && (
+            <CertificatesPage
+              certificates={certificates}
+              students={students}
+              programs={programs}
+              classes={classes}
+              teachers={teachers}
+              attendanceRecords={attendanceRecords}
+              onIssue={(c) => { setCertificates((prev) => [c, ...prev]); showToast('تم إصدار الشهادة'); }}
+              onCopyLink={copyLink}
+            />
+          )}
+
+          {activePage === 'ministry' && (
+            <MinistryPage
+              classes={classes}
+              programs={programs}
+              records={ministry}
+              onToggle={(classId, key) =>
+                setMinistry((prev) => {
+                  const exists = prev.some((r) => r.class_id === classId);
+                  const base = exists ? prev : [...prev, { class_id: classId, sent: false, records_complete: false, exam_booking: false, enrollment_registry: false, results_sent: false }];
+                  return base.map((r) => (r.class_id === classId ? { ...r, [key]: !r[key] } : r));
+                })
+              }
+            />
+          )}
+
+          {activePage === 'fluent' && (
+            <FluentPage
+              students={students}
+              programs={programs}
+              profiles={fluent}
+              onUpdate={(sid, patch) => setFluent((prev) => prev.map((p) => (p.student_id === sid ? { ...p, ...patch } : p)))}
+              completedCourses={studentCompletedCourses}
+              totalHours={studentHours}
+            />
+          )}
+
+          {activePage === 'leads' && (
+            <LeadsPage
+              leads={leads}
+              onAdd={(l) => { setLeads((prev) => [...prev, { ...l, id: uid('ld') }]); showToast('تم تسجيل الاستفسار'); }}
+              onUpdate={(id, patch) => setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)))}
             />
           )}
 

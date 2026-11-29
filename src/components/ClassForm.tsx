@@ -13,6 +13,11 @@ export interface ClassFormValues {
   schedule: string;
   room: string;
   max_capacity: number;
+  group_no: string;
+  start_date: string;
+  end_date: string;
+  total_hours: number;
+  completed_hours: number;
 }
 
 interface ClassFormProps {
@@ -32,6 +37,11 @@ const classSchema = z.object({
   schedule: z.string().trim().min(3, 'الجدول والمواعيد مطلوبة'),
   room: z.string().trim().min(1, 'رقم القاعة مطلوب'),
   max_capacity: z.number().min(5).max(50),
+  group_no: z.string().trim().min(1, 'رقم المجموعة مطلوب'),
+  start_date: z.string().min(1, 'تاريخ البداية مطلوب'),
+  end_date: z.string().min(1, 'تاريخ النهاية مطلوب'),
+  total_hours: z.number().min(1),
+  completed_hours: z.number().min(0),
 });
 
 export const ClassForm: React.FC<ClassFormProps> = ({
@@ -61,6 +71,11 @@ export const ClassForm: React.FC<ClassFormProps> = ({
       schedule: '',
       room: 'قاعة 101',
       max_capacity: 18,
+      group_no: '',
+      start_date: '',
+      end_date: '',
+      total_hours: 60,
+      completed_hours: 0,
     },
   });
 
@@ -75,6 +90,11 @@ export const ClassForm: React.FC<ClassFormProps> = ({
         schedule: editingClass.schedule,
         room: editingClass.room,
         max_capacity: editingClass.max_capacity,
+        group_no: editingClass.group_no ?? '',
+        start_date: editingClass.start_date ?? '',
+        end_date: editingClass.end_date ?? '',
+        total_hours: editingClass.total_hours ?? 60,
+        completed_hours: editingClass.completed_hours ?? 0,
       });
     } else {
       reset({
@@ -85,6 +105,11 @@ export const ClassForm: React.FC<ClassFormProps> = ({
         schedule: '',
         room: 'قاعة 101',
         max_capacity: 18,
+        group_no: '',
+        start_date: '',
+        end_date: '',
+        total_hours: 60,
+        completed_hours: 0,
       });
     }
   }, [open, editingClass, reset]);
@@ -242,6 +267,29 @@ export const ClassForm: React.FC<ClassFormProps> = ({
                 {...register('max_capacity', { valueAsNumber: true })}
                 className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">رقم المجموعة</label>
+              <input type="text" {...register('group_no')} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">تاريخ البداية</label>
+              <input type="date" {...register('start_date')} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">تاريخ النهاية</label>
+              <input type="date" {...register('end_date')} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">الساعات الكلية</label>
+              <input type="number" min={1} {...register('total_hours', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">الساعات المنجزة</label>
+              <input type="number" min={0} {...register('completed_hours', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
             </div>
           </div>
 

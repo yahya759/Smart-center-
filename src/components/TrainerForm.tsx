@@ -16,6 +16,7 @@ export interface TrainerFormValues {
   phone: string;
   specialization: string;
   status: TrainerStatus;
+  monthly_salary: number;
 }
 
 interface TrainerFormProps {
@@ -41,6 +42,7 @@ const trainerSchema = z.object({
     .trim()
     .min(1, 'التخصص مطلوب'),
   status: z.enum(['active', 'on_leave']),
+  monthly_salary: z.number({ error: 'الراتب مطلوب' }).min(0),
 });
 
 export const TrainerForm: React.FC<TrainerFormProps> = ({
@@ -64,6 +66,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
       phone: '',
       specialization: '',
       status: 'active',
+      monthly_salary: 0,
     },
   });
 
@@ -75,6 +78,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
         phone: editingTrainer.phone,
         specialization: editingTrainer.specialization,
         status: editingTrainer.status,
+        monthly_salary: editingTrainer.monthly_salary ?? 0,
       });
     } else {
       reset({
@@ -82,6 +86,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
         phone: '',
         specialization: '',
         status: 'active',
+        monthly_salary: 0,
       });
     }
   }, [open, editingTrainer, reset]);
@@ -240,6 +245,13 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
                 {errors.specialization.message}
               </p>
             )}
+          </div>
+
+<div>
+            <div>
+              <label className="block text-xs font-bold text-ink mb-1.5">الراتب الشهري (₪) — المستحقات</label>
+              <input type="number" min={0} {...register('monthly_salary', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+            </div>
           </div>
 
           {/* Status (optional, default active) */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, Pencil, ClipboardCheck, MapPin, Clock } from 'lucide-react';
+import { Plus, Search, Pencil, ClipboardCheck, MapPin, Clock, Link2 } from 'lucide-react';
 import {
   TrainingClass,
   Program,
@@ -15,6 +15,7 @@ interface ClassesPageProps {
   onAddClass: () => void;
   onEditClass: (cls: TrainingClass) => void;
   onOpenAttendance: (classId: string) => void;
+  onCopyLink: (text: string, msg: string) => void;
 }
 
 export const ClassesPage: React.FC<ClassesPageProps> = ({
@@ -25,6 +26,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
   onAddClass,
   onEditClass,
   onOpenAttendance,
+  onCopyLink,
 }) => {
   const [search, setSearch] = useState('');
   const [programFilter, setProgramFilter] = useState('all');
@@ -105,12 +107,13 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
           <table className="w-full text-right border-collapse">
             <thead>
               <tr className="border-b border-border-soft bg-canvas/70 text-xs font-bold text-muted">
-                <th className="py-3.5 px-4 min-w-[200px]">الشعبة</th>
+                <th className="py-3.5 px-4 min-w-[200px]">المجموعة</th>
                 <th className="py-3.5 px-4 min-w-[170px]">البرنامج</th>
                 <th className="py-3.5 px-4">المستوى</th>
                 <th className="py-3.5 px-4 min-w-[160px]">المدرب</th>
                 <th className="py-3.5 px-4 min-w-[230px]">الجدول والقاعة</th>
                 <th className="py-3.5 px-4">الطلاب</th>
+                <th className="py-3.5 px-4 min-w-[170px]">المدة والساعات</th>
                 <th className="py-3.5 px-4 text-center">الإجراءات</th>
               </tr>
             </thead>
@@ -129,6 +132,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                   >
                     <td className="py-3.5 px-4 text-sm font-extrabold text-ink">
                       {cls.name}
+                      {cls.group_no && <span className="block text-[11px] font-semibold text-muted mt-0.5">رقم المجموعة: {cls.group_no}</span>}
                     </td>
                     <td className="py-3.5 px-4 text-sm text-ink">
                       {prog?.name ?? '—'}
@@ -152,6 +156,10 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                     <td className="py-3.5 px-4 text-sm font-bold text-ink tabular-nums">
                       {enrolledCount} / {cls.max_capacity}
                     </td>
+                    <td className="py-3.5 px-4 text-xs text-muted space-y-1">
+                      <div className="tabular-nums text-ink font-medium">{cls.start_date ?? '—'} ← {cls.end_date ?? '—'}</div>
+                      <div className="tabular-nums">منجز {cls.completed_hours ?? 0} / {cls.total_hours ?? 0} ساعة • متبقي {Math.max(0, (cls.total_hours ?? 0) - (cls.completed_hours ?? 0))}</div>
+                    </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center justify-center gap-1.5">
                         <button
@@ -161,6 +169,14 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                         >
                           <ClipboardCheck className="w-3.5 h-3.5" />
                           <span>الحضور</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onCopyLink(`${window.location.origin}${window.location.pathname}#/attend/${cls.id}`, 'تم نسخ رابط الحضور، أرسله للمدرب')}
+                          className="h-8 px-2.5 rounded-lg border border-border-soft hover:border-brand-primary/40 hover:text-brand-primary text-xs font-bold text-ink inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                          <span>رابط المدرب</span>
                         </button>
                         <button
                           type="button"

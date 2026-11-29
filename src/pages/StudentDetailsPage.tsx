@@ -99,7 +99,7 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
             <span>تعديل البيانات</span>
           </button>
 
-          {!isGraduated && (
+          {student.status === 'active' && (
             <button
               type="button"
               onClick={() => onCompleteLevel(student.id)}
@@ -130,10 +130,14 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
                   className={`px-3 py-0.5 rounded-full text-xs font-bold ${
                     isGraduated
                       ? 'bg-brand-gold/25 text-brand-navy'
+                      : student.status === 'withdrawn'
+                      ? 'bg-att-absent-bg text-att-absent'
+                      : student.status === 'suspended'
+                      ? 'bg-att-late-bg text-att-late'
                       : 'bg-att-present-bg text-att-present'
                   }`}
                 >
-                  {isGraduated ? 'خريج' : 'فعّال'}
+                  {{ active: 'نشط', graduated: 'خريج', withdrawn: 'منسحب', suspended: 'متوقف' }[student.status]}
                 </span>
               </div>
               <p className="text-sm text-muted mt-1">
@@ -190,6 +194,34 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Age / fees / result / attendance */}
+        {(() => {
+          const rem = Math.max(0, (student.fee_total ?? 0) - (student.fee_paid ?? 0));
+          const mine = attendanceRecords.filter((r) => !r.deleted_at && r.student_id === student.id);
+          const cnt = (st: string) => mine.filter((r) => r.status === st).length;
+          return (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm pt-6">
+              <div className="bg-canvas/80 rounded-xl p-3">
+                <p className="text-xs text-muted mb-1">العمر</p>
+                <p className="font-bold text-ink tabular-nums">{student.age ?? '—'}</p>
+              </div>
+              <div className="bg-canvas/80 rounded-xl p-3">
+                <p className="text-xs text-muted mb-1">الرسوم (مدفوع / إجمالي)</p>
+                <p className="font-bold text-ink tabular-nums">{student.fee_paid ?? 0} / {student.fee_total ?? 0} ₪</p>
+                <p className={`text-xs font-bold mt-0.5 ${rem > 0 ? 'text-att-late' : 'text-att-present'}`}>{rem > 0 ? `متبقي ${rem} ₪` : 'مسدّد بالكامل'}</p>
+              </div>
+              <div className="bg-canvas/80 rounded-xl p-3">
+                <p className="text-xs text-muted mb-1">النتيجة الأكاديمية</p>
+                <p className="font-bold text-ink tabular-nums">{student.academic_result != null ? `${student.academic_result}%` : 'لم تُسجّل بعد'}</p>
+              </div>
+              <div className="bg-canvas/80 rounded-xl p-3">
+                <p className="text-xs text-muted mb-1">الحضور والغياب</p>
+                <p className="font-bold text-ink tabular-nums">حاضر {cnt('present')} • غائب {cnt('absent')} • متأخر {cnt('late')} • بعذر {cnt('excused')}</p>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 12-Level Progress Bar */}
         <div className="pt-6">
