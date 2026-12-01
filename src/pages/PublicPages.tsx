@@ -120,8 +120,11 @@ export const TeacherAttendanceView: React.FC<{
 export const TrainerRatingView: React.FC<{
   teacherId: string;
   teachers: Teacher[];
-  onSubmit: (e: Omit<TrainerEvaluation, 'id'>) => void;
-}> = ({ teacherId, teachers, onSubmit }) => {
+  alreadyRated?: boolean;
+  onSubmit: (e: Omit<TrainerEvaluation, 'id'>) => Promise<'ok' | 'duplicate' | 'error'>;
+}> = ({ teacherId, teachers, alreadyRated, onSubmit }) => {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const teacher = teachers.find((t) => t.id === teacherId && !t.deleted_at);
   const [score, setScore] = useState(0);
   const [comment, setComment] = useState('');
@@ -131,6 +134,15 @@ export const TrainerRatingView: React.FC<{
     return (
       <Shell title="رابط غير صالح">
         <p className="text-sm text-muted">هذا الرابط غير صحيح.</p>
+      </Shell>
+    );
+  }
+  if (alreadyRated) {
+    return (
+      <Shell title="تم التقييم مسبقاً">
+        <p className="flex items-center gap-2 text-sm font-bold text-att-present">
+          <CheckCircle2 className="w-5 h-5" /> لقد قمت بتقييم هذا المدرب من قبل، شكراً لك.
+        </p>
       </Shell>
     );
   }
@@ -157,14 +169,19 @@ export const TrainerRatingView: React.FC<{
       <button
         type="button"
         className={`${btnPrimary} w-full justify-center h-12`}
-        disabled={score === 0}
-        onClick={() => {
-          onSubmit({ teacher_id: teacher.id, score, comment, date: todayISO() });
-          setDone(true);
+        disabled={score === 0 || busy}
+        onClick={async () => {
+          setBusy(true);
+          setMsg(null);
+          const r = await onSubmit({ teacher_id: teacher.id, score, comment, date: todayISO() });
+          setBusy(false);
+          if (r === 'ok' || r === 'duplicate') setDone(true);
+          else setMsg('تعذّر إرسال التقييم، حاول مرة أخرى');
         }}
       >
-        إرسال التقييم
+        {busy ? 'جارٍ الإرسال...' : 'إرسال التقييم'}
       </button>
+      {msg && <p role="alert" className="text-sm font-semibold text-att-absent">{msg}</p>}
     </Shell>
   );
 };
@@ -241,7 +258,8 @@ export const CertificateCard: React.FC<{ cert: Certificate; studentName: string;
 import { useEffect } from 'react';
 import { AttendancePage } from './AttendancePage';
 import { ToastContainer, ToastItem } from '../components/Toast';
-import { rpcRoster, rpcSaveAttendance, rpcTeacherName, rpcRate, rpcVerifyCert } from '../data/api';
+import { rpcRoster, rpcSaveAttendance, rpcTeacherName, rpcRate, rpcHasRated, rpcVerifyCert } from '../data/api';
+import { getDeviceId } from '../lib/device';
 import { AttendanceRecord } from '../data/mockData';
 
 export const PublicAttendanceRoute: React.FC<{ token: string }> = ({ token }) => {
@@ -311,8 +329,12 @@ export const PublicAttendanceRoute: React.FC<{ token: string }> = ({ token }) =>
 
 export const PublicRatingRoute: React.FC<{ teacherId: string }> = ({ teacherId }) => {
   const [name, setName] = useState<string | null | undefined>(undefined);
-  useEffect(() => { rpcTeacherName(teacherId).then(setName).catch(() => setName(null)); }, [teacherId]);
-  if (name === undefined) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  const [rated, setRated] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    rpcTeacherName(teacherId).then(setName).catch(() => setName(null));
+    rpcHasRated(teacherId, getDeviceId()).then(setRated).catch(() => setRated(false));
+  }, [teacherId]);
+  if (name === undefined || rated === undefined) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
   const teachers: Teacher[] = name
     ? [{ id: teacherId, full_name: name, phone: '', specialization: '', status: 'active', created_at: '', deleted_at: null }]
     : [];
@@ -320,7 +342,15 @@ export const PublicRatingRoute: React.FC<{ teacherId: string }> = ({ teacherId }
     <TrainerRatingView
       teacherId={teacherId}
       teachers={teachers}
-      onSubmit={(e) => { rpcRate(teacherId, e.score, e.comment).catch(() => undefined); }}
+      alreadyRated={rated}
+      onSubmit={async (e) => {
+        try {
+          await rpcRate(teacherId, e.score, e.comment, getDeviceId());
+          return 'ok';
+        } catch (err) {
+          return (err as Error).message.includes('already_rated') ? 'duplicate' : 'error';
+        }
+      }}
     />
   );
 };

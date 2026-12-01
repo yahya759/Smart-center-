@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowRight,
   Pencil,
+  Trash2,
   Award,
   CheckCircle2,
   Phone,
@@ -30,6 +31,7 @@ interface StudentDetailsPageProps {
   onBack: () => void;
   onEditStudent: (student: Student) => void;
   onCompleteLevel: (studentId: string) => void;
+  onDeleteStudent: (studentId: string) => void;
 }
 
 const ATT_LABEL: Record<
@@ -51,6 +53,7 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
   onBack,
   onEditStudent,
   onCompleteLevel,
+  onDeleteStudent,
 }) => {
   const fullName = formatFullName(student);
   const program = programs.find((p) => p.id === student.program_id);
@@ -97,6 +100,20 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
           >
             <Pencil className="w-4 h-4" />
             <span>تعديل البيانات</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm('حذف هذا الطالب من القوائم؟')) {
+                onDeleteStudent(student.id);
+                onBack();
+              }
+            }}
+            className="h-10 px-4 rounded-xl bg-surface border border-border-soft hover:border-att-absent/50 hover:text-att-absent text-sm font-bold text-ink inline-flex items-center gap-2 transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>حذف</span>
           </button>
 
           {student.status === 'active' && (

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Smartphone, X, CheckCircle2 } from 'lucide-react';
 import {
   Student,
@@ -59,6 +59,11 @@ import { SettingsPage, HelpPage } from './pages/SettingsPage';
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+  const [userId, setUserId] = useState('');
+  const [settings, setSettings] = useState<Record<string, unknown>>({});
+  const [profiles, setProfiles] = useState<{ id: string; full_name: string; role: string }[]>([]);
+  const localWriteAt = useRef(0);
   const [dataLoading, setDataLoading] = useState(false);
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
@@ -167,16 +172,50 @@ export default function App() {
     setPlacementTests(d.placement); setConvEvals(d.convEvals); setTrainerEvals(d.trainerEvals); setObservations(d.observations);
     setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setFluent(d.fluent); setLeads(d.leads);
     setWorkDays(d.workDays);
+    setSettings(d.settings);
+    setProfiles(d.profiles);
   }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setIsAuthenticated(!!data.session);
+      setUserEmail(data.session?.user.email ?? '');
+      setUserId(data.session?.user.id ?? '');
       setAuthReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setIsAuthenticated(!!session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setIsAuthenticated(!!session);
+      setUserEmail(session?.user.email ?? '');
+      setUserId(session?.user.id ?? '');
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // ===== تحديث لحظي: أي تغيير بقاعدة البيانات (من أي جهاز أو رابط مدرب) ينعكس بدون ريفرش =====
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let timer: number | undefined;
+    const trigger = () => {
+      if (Date.now() - localWriteAt.current < 2500) return; // تغييراتي أنا محدّثة محلياً
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => refresh().catch(() => undefined), 700);
+    };
+    const channel = supabase.channel('db-changes');
+    [
+      'students', 'enrollments', 'groups', 'teachers', 'programs', 'attendance_records', 'staff_attendance',
+      'placement_tests', 'conversation_evals', 'trainer_evaluations', 'class_observations', 'expenses',
+      'certificates', 'ministry_records', 'fluent_profiles', 'leads', 'settings', 'profiles',
+    ].forEach((table) => channel.on('postgres_changes', { event: '*', schema: 'public', table }, trigger));
+    channel.subscribe();
+    // تحديث احتياطي عند العودة للتبويب
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh().catch(() => undefined); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [isAuthenticated, refresh]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -188,8 +227,10 @@ export default function App() {
 
   // حفظ ثم إعادة تحميل
   const run = async (fn: () => Promise<unknown>, okMsg?: string, reload = true): Promise<boolean> => {
+    localWriteAt.current = Date.now();
     try {
       await fn();
+      localWriteAt.current = Date.now();
       if (reload) await refresh();
       if (okMsg) showToast(okMsg);
       return true;
@@ -200,9 +241,11 @@ export default function App() {
   };
   // تحديث فوري ثم حفظ، وإن فشل نُعيد التحميل
   const optimistic = async (apply: () => void, persist: () => Promise<unknown>, okMsg?: string) => {
+    localWriteAt.current = Date.now();
     apply();
     try {
       await persist();
+      localWriteAt.current = Date.now();
       if (okMsg) showToast(okMsg);
     } catch (e) {
       showToast(`تعذّر الحفظ: ${(e as Error).message}`, 'error');
@@ -303,6 +346,35 @@ export default function App() {
       () => api.setStudentStatus(id, 'active', { withdrawn_at: null }),
       'تمت إعادة تفعيل الطالب'
     );
+
+  const handleDeleteStudent = (id: string) =>
+    optimistic(
+      () => setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, deleted_at: new Date().toISOString() } : s))),
+      () => api.deleteStudent(id),
+      'تم حذف الطالب'
+    );
+
+  const isAdmin = profiles.find((p) => p.id === userId)?.role === 'admin';
+  const handleSaveSettings = async (v: { center_name: string; absence_threshold: number; work_days: number }) => {
+    await run(async () => {
+      await api.saveSetting('center_name', v.center_name);
+      await api.saveSetting('absence_threshold', v.absence_threshold);
+      await api.saveSetting('work_days', v.work_days);
+    }, 'تم حفظ الإعدادات');
+  };
+  const handleChangePassword = async (pw: string) => {
+    try {
+      await api.changePassword(pw);
+      showToast('تم تغيير كلمة المرور');
+      return true;
+    } catch (e) {
+      showToast(`تعذّر تغيير كلمة المرور: ${(e as Error).message}`, 'error');
+      return false;
+    }
+  };
+  const handleChangeRole = async (id: string, role: string) => {
+    await run(() => api.setUserRole(id, role), 'تم تحديث الصلاحية');
+  };
 
   // الوحدات الموسّعة
   const handleAddPlacement = (p: Omit<PlacementTest, 'id'>) => run(() => api.addPlacement(p), 'تم حفظ نتيجة تحديد المستوى');
@@ -439,6 +511,7 @@ export default function App() {
               loading={dataLoading}
               onWithdrawStudent={handleWithdrawStudent}
               onReactivateStudent={handleReactivateStudent}
+              onDeleteStudent={handleDeleteStudent}
               onAddStudent={handleOpenAddStudent}
               onEditStudent={handleOpenEditStudent}
               onViewStudent={handleViewStudent}
@@ -455,6 +528,7 @@ export default function App() {
               onBack={() => setActivePage('students')}
               onEditStudent={handleOpenEditStudent}
               onCompleteLevel={handleCompleteStudentLevel}
+              onDeleteStudent={handleDeleteStudent}
             />
           )}
 
@@ -477,6 +551,7 @@ export default function App() {
 
           {activePage === 'attendance' && (
             <AttendancePage
+              teachers={teachers.filter((t) => !t.deleted_at)}
               students={students}
               programs={programs}
               classes={classes}
@@ -528,6 +603,7 @@ export default function App() {
               students={students}
               programs={programs}
               onViewStudent={handleViewStudent}
+              onDeleteStudent={handleDeleteStudent}
             />
           )}
 
@@ -591,7 +667,17 @@ export default function App() {
           {activePage === 'leads' && <LeadsPage leads={leads} onAdd={handleAddLead} onUpdate={handleUpdateLead} />}
 
           {activePage === 'settings' && (
-            <SettingsPage onShowToast={(m) => showToast(m)} />
+            <SettingsPage
+              settings={settings}
+              workDays={workDays}
+              userEmail={userEmail}
+              currentUserId={userId}
+              profiles={profiles}
+              isAdmin={isAdmin}
+              onSaveSettings={handleSaveSettings}
+              onChangePassword={handleChangePassword}
+              onChangeRole={handleChangeRole}
+            />
           )}
 
           {activePage === 'help' && <HelpPage />}

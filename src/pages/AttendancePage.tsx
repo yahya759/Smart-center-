@@ -28,6 +28,7 @@ interface AttendancePageProps {
   classes: TrainingClass[];
   attendanceRecords: AttendanceRecord[];
   initialClassId?: string | null;
+  teachers?: { id: string; full_name: string }[];
   lockedClassId?: string | null; // وضع رابط المدرب: صفحة الحضور لشعبة واحدة فقط
   onCopyLink?: (text: string, msg: string) => void;
   onSaveAttendance: (
@@ -50,6 +51,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
   classes,
   attendanceRecords,
   initialClassId,
+  teachers = [],
   lockedClassId,
   onCopyLink,
   onSaveAttendance,
@@ -63,15 +65,8 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
     activeClasses.find((c) => c.id === (lockedClassId ?? initialClassId)) ?? activeClasses[0];
 
   const [activeTab, setActiveTab] = useState<'mark' | 'report'>('mark');
-  const [selectedProgramId, setSelectedProgramId] = useState<string>(
-    defaultClass?.program_id ?? activePrograms[0]?.id ?? ''
-  );
-  const [selectedLevel, setSelectedLevel] = useState<number>(
-    defaultClass?.level_number ?? 4
-  );
-  const [selectedClassId, setSelectedClassId] = useState<string>(
-    defaultClass?.id ?? ''
-  );
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('all');
+  const [selectedClassId, setSelectedClassId] = useState<string>(defaultClass?.id ?? '');
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().slice(0, 10));
 
   // Sync if user clicked "ابدأ تسجيل الحضور" for a specific class from dashboard
@@ -79,8 +74,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
     if (initialClassId) {
       const cls = activeClasses.find((c) => c.id === initialClassId);
       if (cls) {
-        setSelectedProgramId(cls.program_id);
-        setSelectedLevel(cls.level_number);
+        setSelectedTeacherId('all');
         setSelectedClassId(cls.id);
         setActiveTab('mark');
       }
@@ -88,13 +82,8 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
   }, [initialClassId]);
 
   const matchingClasses = useMemo(
-    () =>
-      activeClasses.filter(
-        (c) =>
-          (!selectedProgramId || c.program_id === selectedProgramId) &&
-          (!selectedLevel || c.level_number === selectedLevel)
-      ),
-    [activeClasses, selectedProgramId, selectedLevel]
+    () => activeClasses.filter((c) => selectedTeacherId === 'all' || c.teacher_id === selectedTeacherId),
+    [activeClasses, selectedTeacherId]
   );
 
   // Keep selectedClassId coherent when program/level filter changes
@@ -115,11 +104,9 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
         (s) =>
           !s.deleted_at &&
           s.status === 'active' &&
-          (selectedClassId
-            ? s.class_id === selectedClassId
-            : s.program_id === selectedProgramId && s.level_id === selectedLevel)
+          s.class_id === selectedClassId
       ),
-    [students, selectedClassId, selectedProgramId, selectedLevel]
+    [students, selectedClassId]
   );
 
   // Draft attendance state: nothing selected by default unless already saved for that date & class
@@ -216,7 +203,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
   };
 
   // Monthly Report State & Computations
-  const [reportMonth, setReportMonth] = useState<string>('2026-11');
+  const [reportMonth, setReportMonth] = useState<string>(new Date().toISOString().slice(0, 7));
   const [reportProgramId, setReportProgramId] = useState<string>('all');
 
   const monthlyReportRows = useMemo(() => {
@@ -355,50 +342,28 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
           {/* Filters */}
           <div className="bg-surface rounded-[20px] border border-border-soft p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <div className={locked ? 'hidden' : ''}>
-              <label className="block text-[11px] font-bold text-muted mb-1">
-                البرنامج
-              </label>
+              <label className="block text-[11px] font-bold text-muted mb-1">المدرب</label>
               <select
-                value={selectedProgramId}
-                onChange={(e) => setSelectedProgramId(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-canvas/70 border border-border-soft text-sm text-ink focus:bg-surface focus:border-brand-primary focus:outline-none"
+                value={selectedTeacherId}
+                onChange={(e) => setSelectedTeacherId(e.target.value)}
+                className="max-w-none w-full h-10 px-3 rounded-xl bg-canvas/70 border border-border-soft text-sm text-ink focus:bg-surface focus:border-brand-primary focus:outline-none"
               >
-                {activePrograms.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
+                <option value="all">كل المدربين</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>{t.full_name}</option>
                 ))}
               </select>
             </div>
 
-            <div className={locked ? 'hidden' : ''}>
-              <label className="block text-[11px] font-bold text-muted mb-1">
-                المستوى
-              </label>
-              <select
-                value={selectedLevel}
-                onChange={(e) => setSelectedLevel(Number(e.target.value))}
-                className="w-full h-10 px-3 rounded-xl bg-canvas/70 border border-border-soft text-sm text-ink focus:bg-surface focus:border-brand-primary focus:outline-none"
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    المستوى {lvl}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className={locked ? 'hidden' : ''}>
-              <label className="block text-[11px] font-bold text-muted mb-1">
-                الشعبة
-              </label>
+            <div className={locked ? 'hidden' : 'sm:col-span-2'}>
+              <label className="block text-[11px] font-bold text-muted mb-1">المجموعة</label>
               <select
                 value={selectedClassId}
                 onChange={(e) => setSelectedClassId(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-canvas/70 border border-border-soft text-sm text-ink focus:bg-surface focus:border-brand-primary focus:outline-none"
+                className="max-w-none w-full h-10 px-3 rounded-xl bg-canvas/70 border border-border-soft text-sm text-ink focus:bg-surface focus:border-brand-primary focus:outline-none"
               >
                 {matchingClasses.length === 0 ? (
-                  <option value="">لا توجد شعب لهذا المستوى</option>
+                  <option value="">لا توجد مجموعات</option>
                 ) : (
                   matchingClasses.map((cls) => (
                     <option key={cls.id} value={cls.id}>

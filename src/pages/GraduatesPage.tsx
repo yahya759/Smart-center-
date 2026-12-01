@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, GraduationCap, Eye } from 'lucide-react';
+import { Search, GraduationCap, Eye, Trash2 } from 'lucide-react';
 import {
   Student,
   Program,
@@ -12,12 +12,14 @@ interface GraduatesPageProps {
   students: Student[];
   programs: Program[];
   onViewStudent: (studentId: string) => void;
+  onDeleteStudent: (studentId: string) => void;
 }
 
 export const GraduatesPage: React.FC<GraduatesPageProps> = ({
   students,
   programs,
   onViewStudent,
+  onDeleteStudent,
 }) => {
   const [search, setSearch] = useState('');
 
@@ -138,6 +140,17 @@ export const GraduatesPage: React.FC<GraduatesPageProps> = ({
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>عرض الملف</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm('حذف هذا الخريج من القوائم؟')) onDeleteStudent(grad.id);
+                          }}
+                          className="mr-1.5 h-8 w-8 rounded-lg border border-border-soft hover:border-att-absent/50 hover:text-att-absent text-muted inline-flex items-center justify-center transition-colors align-middle"
+                          aria-label="حذف الخريج"
+                          title="حذف"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     </tr>

@@ -55,16 +55,18 @@ export interface AppData {
   trainerEvals: TrainerEvaluation[]; observations: ClassObservation[]; expenses: Expense[];
   certificates: Certificate[]; ministry: MinistryRecord[]; fluent: FluentProfile[]; leads: Lead[];
   workDays: number;
+  settings: Record<string, any>;
+  profiles: { id: string; full_name: string; role: string }[];
 }
 
 export async function loadAll(): Promise<AppData> {
-  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st] =
+  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof] =
     await Promise.all([
       fetchSimple('programs'), fetchSimple('teachers'), fetchSimple('groups'), fetchAll('students'),
       fetchAll('enrollments'), fetchAll('attendance_records'), fetchAll('staff_attendance'),
       fetchSimple('placement_tests'), fetchSimple('conversation_evals'), fetchSimple('trainer_evaluations'),
       fetchSimple('class_observations'), fetchSimple('expenses'), fetchSimple('certificates'),
-      fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings'),
+      fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings'), fetchSimple('profiles'),
     ]);
 
   const progs: Program[] = programs.map((p) => ({
@@ -125,6 +127,8 @@ export async function loadAll(): Promise<AppData> {
     fluent: fl.map((f) => ({ student_id: f.student_id, entry_level: f.entry_level ?? 1, trade_name: f.trade_name ?? '', speaker_score: Number(f.speaker_score ?? 0), fluent_score: Number(f.fluent_score ?? 0), last_assessment: f.last_assessment ?? '', before_video: f.before_video ?? '', after_video: f.after_video ?? '', media_consent: f.media_consent })),
     leads: ld.map((l) => ({ id: l.id, name: l.name, phone: l.phone ?? '', course: l.course ?? '', inquiry_date: l.inquiry_date, secretary: l.secretary ?? '', status: l.status, lost_reason: l.lost_reason ?? '' })),
     workDays: wd ? Number(wd.value) : 26,
+    settings: Object.fromEntries(st.map((x) => [x.key, x.value])),
+    profiles: prof.map((p) => ({ id: p.id, full_name: p.full_name ?? '', role: p.role })),
   };
 }
 
@@ -278,12 +282,33 @@ export async function rpcTeacherName(id: string) {
   if (error) throw new Error(error.message);
   return data as string | null;
 }
-export async function rpcRate(id: string, score: number, comment: string) {
-  const { error } = await supabase.rpc('public_rate_trainer', { p_teacher: id, p_score: score, p_comment: comment });
+export async function rpcRate(id: string, score: number, comment: string, device: string) {
+  const { error } = await supabase.rpc('public_rate_trainer', { p_teacher: id, p_score: score, p_comment: comment, p_device: device });
   if (error) throw new Error(error.message);
+}
+export async function rpcHasRated(id: string, device: string) {
+  const { data, error } = await supabase.rpc('public_has_rated', { p_teacher: id, p_device: device });
+  if (error) throw new Error(error.message);
+  return !!data;
 }
 export async function rpcVerifyCert(serial: string) {
   const { data, error } = await supabase.rpc('public_verify_certificate', { p_serial: serial });
   if (error) throw new Error(error.message);
   return data as null | Row;
+}
+
+export async function deleteStudent(id: string) {
+  ok(await supabase.from('students').update({ deleted_at: new Date().toISOString() }).eq('id', id).select('id').single());
+  await supabase.from('enrollments').update({ status: 'dropped' }).eq('student_id', id).eq('status', 'active');
+}
+export async function saveSetting(key: string, value: unknown) {
+  const { error } = await supabase.from('settings').upsert({ key, value: value as any }, { onConflict: 'key' });
+  if (error) throw new Error(error.message);
+}
+export async function setUserRole(id: string, role: string) {
+  ok(await supabase.from('profiles').update({ role }).eq('id', id).select('id').single());
+}
+export async function changePassword(newPassword: string) {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message);
 }

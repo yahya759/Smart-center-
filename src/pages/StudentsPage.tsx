@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Search, Eye, Pencil, Users, RotateCcw, UserMinus, UserCheck, MessageCircle } from 'lucide-react';
+import { Plus, Search, Eye, Pencil, Users, RotateCcw, UserMinus, UserCheck, MessageCircle, Trash2 } from 'lucide-react';
 import {
   Student,
   Program,
@@ -23,6 +23,7 @@ interface StudentsPageProps {
   onViewStudent: (studentId: string) => void;
   onWithdrawStudent: (studentId: string) => void;
   onReactivateStudent: (studentId: string) => void;
+  onDeleteStudent: (studentId: string) => void;
 }
 
 const STATUS_META: Record<Student['status'], { label: string; tone: 'good' | 'gold' | 'bad' | 'warn' | 'info' | 'muted' }> = {
@@ -45,6 +46,7 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
   onViewStudent,
   onWithdrawStudent,
   onReactivateStudent,
+  onDeleteStudent,
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | Student['status']>('active');
@@ -319,6 +321,17 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
                               <UserCheck className="w-3.5 h-3.5" /><span>إعادة تفعيل</span>
                             </button>
                           ) : null}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`حذف الطالب ${name} نهائياً من القوائم؟ لا يمكن التراجع من الواجهة.`)) onDeleteStudent(s.id);
+                            }}
+                            className="h-8 w-8 rounded-lg border border-border-soft hover:border-att-absent/50 hover:text-att-absent text-muted inline-flex items-center justify-center transition-colors"
+                            aria-label={`حذف ${name}`}
+                            title="حذف"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
