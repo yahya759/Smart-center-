@@ -312,3 +312,11 @@ export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw new Error(error.message);
 }
+
+export async function updateExpense(id: string, e: Omit<Expense, 'id'>) {
+  ok(await supabase.from('expenses').update({ type: e.type, amount: e.amount, month: e.month, note: nz(e.note) }).eq('id', id).select('id').single());
+}
+export async function deleteExpense(id: string) {
+  const { error } = await supabase.from('expenses').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}

@@ -388,6 +388,8 @@ export default function App() {
   const handleAddPlacement = (p: Omit<PlacementTest, 'id'>) => run(() => api.addPlacement(p), 'تم حفظ نتيجة تحديد المستوى');
   const handleAddConvEval = (c: Omit<ConversationEval, 'id'>) => run(() => api.addConvEval(c), 'تم حفظ تقييم المحادثة');
   const handleAddExpense = (e: Omit<Expense, 'id'>) => run(() => api.addExpense(e), 'تم حفظ المصروف');
+  const handleUpdateExpense = (id: string, e: Omit<Expense, 'id'>) => run(() => api.updateExpense(id, e), 'تم تعديل المصروف');
+  const handleDeleteExpense = (id: string) => run(() => api.deleteExpense(id), 'تم حذف المصروف');
   const handleAddObservation = (o: Omit<ClassObservation, 'id'>) => run(() => api.addObservation(o), 'تم حفظ الزيارة الصفية');
   const handleIssueCert = async (c: Certificate) => {
     await run(async () => api.issueCertificate({ ...c, serial: await api.nextCertSerial() }), 'تم إصدار الشهادة');
@@ -640,6 +642,8 @@ export default function App() {
               onAddPlacement={handleAddPlacement}
               onAddConvEval={handleAddConvEval}
               onAddExpense={handleAddExpense}
+              onUpdateExpense={handleUpdateExpense}
+              onDeleteExpense={handleDeleteExpense}
             />
           )}
 

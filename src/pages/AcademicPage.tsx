@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Student, Teacher, TrainingClass, Program, AttendanceRecord, formatFullName } from '../data/mockData';
 import {
   PlacementTest,
@@ -15,7 +15,7 @@ import {
   monthKey,
   todayISO,
 } from '../data/extended';
-import { Badge, Bar, Card, Field, Kpi, Modal, PageHeader, Table, Tabs, Td, btnPrimary, inputCls, monthLabel } from '../components/ui';
+import { Badge, Bar, Card, Field, Kpi, Modal, PageHeader, Table, Tabs, Td, btnGhost, btnPrimary, inputCls, monthLabel } from '../components/ui';
 
 interface Props {
   students: Student[];
@@ -31,6 +31,8 @@ interface Props {
   onAddPlacement: (p: Omit<PlacementTest, 'id'>) => void;
   onAddConvEval: (c: Omit<ConversationEval, 'id'>) => void;
   onAddExpense: (e: Omit<Expense, 'id'>) => void;
+  onUpdateExpense: (id: string, e: Omit<Expense, 'id'>) => void;
+  onDeleteExpense: (id: string) => void;
 }
 
 export const AcademicPage: React.FC<Props> = ({
@@ -47,7 +49,10 @@ export const AcademicPage: React.FC<Props> = ({
   onAddPlacement,
   onAddConvEval,
   onAddExpense,
+  onUpdateExpense,
+  onDeleteExpense,
 }) => {
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [tab, setTab] = useState('academic');
   const [modal, setModal] = useState<null | 'placement' | 'conv' | 'expense'>(null);
   const [month, setMonth] = useState(monthKey(todayISO()));
@@ -192,7 +197,7 @@ export const AcademicPage: React.FC<Props> = ({
             <Field label="الشهر">
               <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={inputCls} />
             </Field>
-            <button type="button" className={`${btnPrimary} mt-5`} onClick={() => setModal('expense')}><Plus className="w-4 h-4" />إضافة مصروف</button>
+            <button type="button" className={`${btnPrimary} mt-5`} onClick={() => { setEditingExpense(null); setModal('expense'); }}><Plus className="w-4 h-4" />إضافة مصروف</button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             <Kpi label="إجمالي الإيرادات (المحصّل)" value={fmtMoney(revenue)} tone="primary" hint="تراكمي من رسوم الطلاب" />
@@ -205,9 +210,9 @@ export const AcademicPage: React.FC<Props> = ({
             <Kpi label="صافي الربح" value={fmtMoney(net)} tone={net >= 0 ? 'good' : 'bad'} hint="الإيرادات − الرواتب − المصاريف" />
           </div>
           <p className="text-xs text-muted">ملاحظة: الإيراد تراكمي إلى أن يُربط جدول الدفعات بتواريخ في قاعدة البيانات، بعدها يصبح الصافي شهرياً بدقة.</p>
-          <Table head={['النوع', 'الشهر', 'المبلغ', 'ملاحظة']}>
+          <Table head={['النوع', 'الشهر', 'المبلغ', 'ملاحظة', 'إجراءات']}>
             {monthExpenses.length === 0 ? (
-              <tr><Td className="text-muted">لا توجد مصاريف مسجلة لهذا الشهر</Td><Td /><Td /><Td /></tr>
+              <tr><Td className="text-muted">لا توجد مصاريف مسجلة لهذا الشهر</Td><Td /><Td /><Td /><Td /></tr>
             ) : (
               monthExpenses.map((e) => (
                 <tr key={e.id}>
@@ -215,6 +220,21 @@ export const AcademicPage: React.FC<Props> = ({
                   <Td>{monthLabel(e.month)}</Td>
                   <Td className="tabular-nums">{fmtMoney(e.amount)}</Td>
                   <Td>{e.note || '—'}</Td>
+                  <Td>
+                    <div className="flex gap-1.5">
+                      <button type="button" className={btnGhost} onClick={() => { setEditingExpense(e); setModal('expense'); }}>
+                        <Pencil className="w-3.5 h-3.5" />تعديل
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="حذف المصروف"
+                        className="h-8 w-8 rounded-lg border border-border-soft hover:border-att-absent/50 hover:text-att-absent text-muted inline-flex items-center justify-center"
+                        onClick={() => { if (window.confirm('حذف هذا المصروف؟')) onDeleteExpense(e.id); }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </Td>
                 </tr>
               ))
             )}
@@ -224,7 +244,13 @@ export const AcademicPage: React.FC<Props> = ({
 
       <ConvModal open={modal === 'conv'} onClose={() => setModal(null)} students={liveStudents} teachers={teachers} onSave={onAddConvEval} />
       <PlacementModal open={modal === 'placement'} onClose={() => setModal(null)} students={liveStudents} onSave={onAddPlacement} />
-      <ExpenseModal open={modal === 'expense'} onClose={() => setModal(null)} month={month} onSave={onAddExpense} />
+      <ExpenseModal
+        open={modal === 'expense'}
+        onClose={() => { setModal(null); setEditingExpense(null); }}
+        month={month}
+        editing={editingExpense}
+        onSave={(e) => (editingExpense ? onUpdateExpense(editingExpense.id, e) : onAddExpense(e))}
+      />
     </div>
   );
 };
@@ -312,12 +338,18 @@ const PlacementModal: React.FC<{ open: boolean; onClose: () => void; students: S
   );
 };
 
-const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string; onSave: (e: Omit<Expense, 'id'>) => void }> = ({ open, onClose, month, onSave }) => {
+const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string; editing: Expense | null; onSave: (e: Omit<Expense, 'id'>) => void }> = ({ open, onClose, month, editing, onSave }) => {
   const [type, setType] = useState<ExpenseType>('rent');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [m, setM] = useState(month);
+  React.useEffect(() => {
+    if (!open) return;
+    if (editing) { setType(editing.type); setAmount(String(editing.amount)); setNote(editing.note); setM(editing.month); }
+    else { setType('rent'); setAmount(''); setNote(''); setM(month); }
+  }, [open, editing, month]);
   return (
-    <Modal open={open} onClose={onClose} title={`إضافة مصروف — ${monthLabel(month)}`}>
+    <Modal open={open} onClose={onClose} title={editing ? 'تعديل المصروف' : `إضافة مصروف — ${monthLabel(month)}`}>
       <div className="space-y-3">
         <Field label="النوع">
           <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as ExpenseType)}>
@@ -325,9 +357,10 @@ const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string
           </select>
         </Field>
         <Field label="المبلغ (₪)"><input className={inputCls} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+        <Field label="الشهر"><input className={inputCls} type="month" value={m} onChange={(e) => setM(e.target.value)} /></Field>
         <Field label="ملاحظة"><input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <button type="button" className={btnPrimary} disabled={!amount} onClick={() => { onSave({ type, amount: Number(amount), month, note }); setAmount(''); setNote(''); onClose(); }}>
-          حفظ
+        <button type="button" className={btnPrimary} disabled={amount === '' || !m} onClick={() => { onSave({ type, amount: Number(amount), month: m, note }); onClose(); }}>
+          {editing ? 'حفظ التعديل' : 'حفظ'}
         </button>
       </div>
     </Modal>
