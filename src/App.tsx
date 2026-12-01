@@ -460,6 +460,7 @@ export default function App() {
 
           {activePage === 'trainers' && (
             <TrainersPage
+              students={students}
               teachers={teachers}
               classes={classes}
               onAddTrainer={handleOpenAddTrainer}
