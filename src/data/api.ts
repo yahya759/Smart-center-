@@ -320,3 +320,8 @@ export async function deleteExpense(id: string) {
   const { error } = await supabase.from('expenses').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
+
+export async function removeFluent(studentId: string) {
+  const { error } = await supabase.from('fluent_profiles').delete().eq('student_id', studentId);
+  if (error) throw new Error(error.message);
+}

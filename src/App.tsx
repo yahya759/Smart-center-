@@ -408,11 +408,10 @@ export default function App() {
     const next = { ...cur, ...patch };
     return optimistic(() => setFluent((prev) => prev.map((f) => (f.student_id === sid ? next : f))), () => api.saveFluent(next));
   };
-  const handleAddFluent = (sid: string) => {
-    const st = students.find((s) => s.id === sid);
-    const next: FluentProfile = { student_id: sid, entry_level: st?.level_id || 1, trade_name: '', speaker_score: 0, fluent_score: 0, last_assessment: '', before_video: '', after_video: '', media_consent: false };
-    return optimistic(() => setFluent((prev) => [...prev, next]), () => api.saveFluent(next), 'تمت إضافة الطالب لقاعدة المتحدثين بطلاقة');
-  };
+  const handleAddFluent = (next: FluentProfile) =>
+    optimistic(() => setFluent((prev) => [...prev.filter((f) => f.student_id !== next.student_id), next]), () => api.saveFluent(next), 'تمت إضافة الطالب لقاعدة المتحدثين بطلاقة');
+  const handleRemoveFluent = (sid: string) =>
+    optimistic(() => setFluent((prev) => prev.filter((f) => f.student_id !== sid)), () => api.removeFluent(sid), 'تمت إزالة الطالب من القاعدة');
   const handleAddLead = (l: Omit<Lead, 'id'>) => run(() => api.addLead(l), 'تم تسجيل الاستفسار');
   const handleUpdateLead = (id: string, patch: Partial<Lead>) =>
     optimistic(() => setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l))), () => api.updateLead(id, patch));
@@ -671,6 +670,7 @@ export default function App() {
               profiles={fluent}
               onUpdate={handleUpdateFluent}
               onAdd={handleAddFluent}
+              onRemove={handleRemoveFluent}
               completedCourses={studentCompletedCourses}
               totalHours={studentHours}
             />
