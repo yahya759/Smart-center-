@@ -66,7 +66,7 @@ export async function loadAll(): Promise<AppData> {
       fetchAll('enrollments'), fetchAll('attendance_records'), fetchAll('staff_attendance'),
       fetchSimple('placement_tests'), fetchSimple('conversation_evals'), fetchSimple('trainer_evaluations'),
       fetchSimple('class_observations'), fetchSimple('expenses'), fetchSimple('certificates'),
-      fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings'), fetchSimple('profiles'),
+      fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings').catch(() => []), fetchSimple('profiles').catch(() => []),
     ]);
 
   const progs: Program[] = programs.map((p) => ({

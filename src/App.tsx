@@ -165,8 +165,11 @@ export default function App() {
   };
 
   // ===== تحميل البيانات من Supabase =====
+  const refreshSeq = useRef(0);
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeq.current;
     const d = await api.loadAll();
+    if (seq !== refreshSeq.current) return; // نتيجة أقدم من طلب أحدث
     setStudents(d.students); setTeachers(d.teachers); setPrograms(d.programs); setLevels(d.levels); setClasses(d.classes);
     setEnrollments(d.enrollments); setAttendanceRecords(d.attendance); setStaffAttendance(d.staffAttendance);
     setPlacementTests(d.placement); setConvEvals(d.convEvals); setTrainerEvals(d.trainerEvals); setObservations(d.observations);
@@ -196,7 +199,7 @@ export default function App() {
     if (!isAuthenticated) return;
     let timer: number | undefined;
     const trigger = () => {
-      if (Date.now() - localWriteAt.current < 2500) return; // تغييراتي أنا محدّثة محلياً
+      if (Date.now() - localWriteAt.current < 1200) return; // تغييراتي أنا محدّثة محلياً
       window.clearTimeout(timer);
       timer = window.setTimeout(() => refresh().catch(() => undefined), 700);
     };
@@ -207,11 +210,16 @@ export default function App() {
       'certificates', 'ministry_records', 'fluent_profiles', 'leads', 'settings', 'profiles',
     ].forEach((table) => channel.on('postgres_changes', { event: '*', schema: 'public', table }, trigger));
     channel.subscribe();
+    // شبكة أمان: مزامنة دورية كل 30 ثانية والتبويب ظاهر (لو انقطع الاتصال اللحظي)
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refresh().catch(() => undefined);
+    }, 30000);
     // تحديث احتياطي عند العودة للتبويب
     const onVisible = () => { if (document.visibilityState === 'visible') refresh().catch(() => undefined); };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.clearTimeout(timer);
+      window.clearInterval(poll);
       document.removeEventListener('visibilitychange', onVisible);
       void supabase.removeChannel(channel);
     };
