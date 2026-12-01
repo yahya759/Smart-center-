@@ -15,6 +15,7 @@ import {
   monthKey,
   todayISO,
 } from '../data/extended';
+import { StudentPicker } from '../components/StudentPicker';
 import { Badge, Bar, Card, Field, Kpi, Modal, PageHeader, Table, Tabs, Td, btnGhost, btnPrimary, inputCls, monthLabel } from '../components/ui';
 
 interface Props {
@@ -282,11 +283,8 @@ const ConvModal: React.FC<{ open: boolean; onClose: () => void; students: Studen
   return (
     <Modal open={open} onClose={onClose} title="تقييم محادثة جديد">
       <div className="space-y-3">
-        <Field label="الطالب">
-          <select className={inputCls} value={sid} onChange={(e) => setSid(e.target.value)}>
-            <option value="">اختر الطالب</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{formatFullName(s)}</option>)}
-          </select>
+        <Field label="الطالب (ابحث بالاسم أو الجوال)">
+          <StudentPicker students={students} value={sid} onChange={setSid} />
         </Field>
         <Field label="الدرجة (من 100)"><input className={inputCls} type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} /></Field>
         <Field label="التاريخ"><input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
@@ -319,19 +317,17 @@ const PlacementModal: React.FC<{ open: boolean; onClose: () => void; students: S
   return (
     <Modal open={open} onClose={onClose} title="نتيجة اختبار تحديد المستوى">
       <div className="space-y-3">
-        <Field label="طالب مسجّل (اختياري)">
-          <select
-            className={inputCls}
+        <Field label="طالب مسجّل (اختياري، ابحث بالاسم أو الجوال)">
+          <StudentPicker
+            students={students}
             value={sid}
-            onChange={(e) => {
-              setSid(e.target.value);
-              const s = students.find((x) => x.id === e.target.value);
-              if (s) { setName(formatFullName(s)); setPhone(s.phone); }
+            placeholder="اتركه فارغاً لطالب جديد غير مسجّل"
+            onChange={(id) => {
+              setSid(id);
+              const st = students.find((x) => x.id === id);
+              if (st) { setName(formatFullName(st)); setPhone(st.phone); }
             }}
-          >
-            <option value="">طالب جديد (غير مسجّل بعد)</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{formatFullName(s)}</option>)}
-          </select>
+          />
         </Field>
         <Field label="الاسم"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="رقم التواصل"><input className={inputCls} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>

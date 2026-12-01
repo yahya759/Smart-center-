@@ -3,6 +3,7 @@ import { Plus, QrCode, Link2, Printer } from 'lucide-react';
 import { Student, Program, TrainingClass, Teacher, AttendanceRecord, formatFullName } from '../data/mockData';
 import { Certificate, attendancePct, gradeFromScore, makeSerial, todayISO } from '../data/extended';
 import { CertificateCard } from './PublicPages';
+import { StudentPicker } from '../components/StudentPicker';
 import { Badge, Field, Modal, PageHeader, Table, Td, btnGhost, btnPrimary, inputCls } from '../components/ui';
 
 interface Props {
@@ -104,19 +105,16 @@ export const CertificatesPage: React.FC<Props> = ({
 
       <Modal open={issueOpen} onClose={() => setIssueOpen(false)} title="إصدار شهادة جديدة">
         <div className="space-y-3">
-          <Field label="الطالب">
-            <select
-              className={inputCls}
+          <Field label="الطالب (ابحث بالاسم أو الجوال)">
+            <StudentPicker
+              students={eligible}
               value={sid}
-              onChange={(e) => {
-                setSid(e.target.value);
-                const s = students.find((x) => x.id === e.target.value);
-                if (s?.academic_result != null) setScore(String(s.academic_result));
+              onChange={(id) => {
+                setSid(id);
+                const st = students.find((x) => x.id === id);
+                setScore(st?.academic_result != null ? String(st.academic_result) : '');
               }}
-            >
-              <option value="">اختر الطالب</option>
-              {eligible.map((s) => <option key={s.id} value={s.id}>{formatFullName(s)}</option>)}
-            </select>
+            />
           </Field>
           <Field label="اسم الدورة (اختياري)"><input className={inputCls} value={course} onChange={(e) => setCourse(e.target.value)} /></Field>
           <Field label="العلامة النهائية (من 100)"><input className={inputCls} type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} /></Field>
