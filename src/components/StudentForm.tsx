@@ -203,7 +203,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-2xl bg-surface h-full shadow-2xl flex flex-col border-r border-border-soft">
+      <div className="relative z-10 w-full max-w-2xl bg-surface h-[100dvh] shadow-2xl flex flex-col border-r border-border-soft">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-border-soft">
           <div className="flex items-center gap-3">
@@ -238,7 +238,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
         {/* Form body */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto px-6 py-5 space-y-5"
+          className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5"
           noValidate
         >
           {/* Full name: 3 fields in 1 row on desktop */}

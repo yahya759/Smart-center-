@@ -101,7 +101,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="trainer-form-title"
@@ -111,9 +111,9 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-lg bg-surface rounded-[20px] border border-border-soft shadow-2xl overflow-hidden">
+      <div className="relative z-10 w-full max-w-lg bg-surface rounded-t-[24px] sm:rounded-[20px] border border-border-soft shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border-soft">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border-soft shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-gold/20 text-brand-navy flex items-center justify-center">
               <UserCheck className="w-5 h-5" />
@@ -143,7 +143,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="p-6 space-y-4"
+          className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0"
           noValidate
         >
           {/* Full Name */}
@@ -291,7 +291,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
             />
           </div>
 
-          <div className="pt-4 border-t border-border-soft flex items-center justify-end gap-3">
+          <div className="sticky bottom-0 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-3 bg-surface border-t border-border-soft flex items-center justify-end gap-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
             <button
               type="button"
               onClick={onClose}

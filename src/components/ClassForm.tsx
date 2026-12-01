@@ -118,7 +118,7 @@ export const ClassForm: React.FC<ClassFormProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
       role="dialog"
       aria-modal="true"
     >
@@ -127,8 +127,8 @@ export const ClassForm: React.FC<ClassFormProps> = ({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-lg bg-surface rounded-[20px] border border-border-soft shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border-soft">
+      <div className="relative z-10 w-full max-w-lg bg-surface rounded-t-[24px] sm:rounded-[20px] border border-border-soft shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh]">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border-soft shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-primary/10 text-brand-primary flex items-center justify-center">
               <Layers className="w-5 h-5" />
@@ -151,7 +151,7 @@ export const ClassForm: React.FC<ClassFormProps> = ({
           onSubmit={handleSubmit((values) =>
             onSubmitClass(values, editingClass?.id)
           )}
-          className="p-6 space-y-4"
+          className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0"
           noValidate
         >
           <div>
@@ -245,7 +245,7 @@ export const ClassForm: React.FC<ClassFormProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-ink mb-1.5">
                 القاعة
@@ -270,7 +270,7 @@ export const ClassForm: React.FC<ClassFormProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-ink mb-1.5">رقم المجموعة</label>
               <input type="text" {...register('group_no')} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
@@ -293,17 +293,17 @@ export const ClassForm: React.FC<ClassFormProps> = ({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-border-soft flex items-center justify-end gap-3">
+          <div className="sticky bottom-0 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-3 bg-surface border-t border-border-soft flex items-center justify-end gap-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
             <button
               type="button"
               onClick={onClose}
-              className="h-11 px-5 rounded-xl border border-border-soft bg-surface text-sm font-bold text-ink hover:bg-canvas"
+              className="flex-1 sm:flex-none h-11 px-5 rounded-xl border border-border-soft bg-surface text-sm font-bold text-ink hover:bg-canvas"
             >
               إلغاء
             </button>
             <button
               type="submit"
-              className="h-11 px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-bold inline-flex items-center gap-2"
+              className="flex-1 sm:flex-none justify-center h-11 px-6 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-bold inline-flex items-center gap-2"
             >
               <Save className="w-4 h-4" />
               <span>حفظ الشعبة</span>
