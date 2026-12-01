@@ -137,7 +137,7 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
                       : 'bg-att-present-bg text-att-present'
                   }`}
                 >
-                  {{ active: 'نشط', graduated: 'خريج', withdrawn: 'منسحب', suspended: 'متوقف' }[student.status]}
+                  {{ active: 'نشط', graduated: 'خريج', withdrawn: 'منسحب', suspended: 'متوقف', postponed: 'مؤجل', finished: 'أنهى المجموعة' }[student.status]}
                 </span>
               </div>
               <p className="text-sm text-muted mt-1">

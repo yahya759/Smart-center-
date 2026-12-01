@@ -234,3 +234,110 @@ export const CertificateCard: React.FC<{ cert: Certificate; studentName: string;
     </div>
   );
 };
+
+// ============================================================================
+// مسارات عامة مربوطة بقاعدة البيانات (بدون تسجيل دخول، عبر دوال آمنة)
+// ============================================================================
+import { useEffect } from 'react';
+import { AttendancePage } from './AttendancePage';
+import { ToastContainer, ToastItem } from '../components/Toast';
+import { rpcRoster, rpcSaveAttendance, rpcTeacherName, rpcRate, rpcVerifyCert } from '../data/api';
+import { AttendanceRecord } from '../data/mockData';
+
+export const PublicAttendanceRoute: React.FC<{ token: string }> = ({ token }) => {
+  const [state, setState] = useState<'loading' | 'invalid' | 'ok'>('loading');
+  const [cls, setCls] = useState<TrainingClass | null>(null);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const toast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const id = `t-${Date.now()}`;
+    setToasts((p) => [...p, { id, message, type }]);
+    window.setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), 3600);
+  };
+
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    rpcRoster(token, today)
+      .then((r) => {
+        if (!r) return setState('invalid');
+        setCls({ id: token, name: r.group_name, program_id: '', level_number: 0, teacher_id: '', schedule: r.schedule ?? '', room: '', max_capacity: 99, deleted_at: null });
+        setStudents(r.students.map((s) => ({
+          id: s.id, first_name: s.name, father_name: '', grandfather_name: '', phone: '', national_id: '', level_id: 0, program_id: '',
+          class_id: token, status: 'active', notes: '', registered_at: '', graduated_at: null, deleted_at: null,
+        })));
+        setRecords(r.students.filter((s) => s.status).map((s) => ({
+          id: `r-${s.id}`, student_id: s.id, class_id: token, date: today, status: s.status as AttendanceRecord['status'], note: s.note ?? '', deleted_at: null,
+        })));
+        setState('ok');
+      })
+      .catch(() => setState('invalid'));
+  }, [token]);
+
+  if (state === 'loading') return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  if (state === 'invalid' || !cls) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">رابط الحضور غير صالح أو منتهي</div>;
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink px-3 pb-6 sm:p-6 max-w-5xl mx-auto" dir="rtl" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
+      <div className="flex items-center gap-3 mb-4 sm:mb-5">
+        <Logo size={40} showRingText={false} />
+        <p className="text-sm font-extrabold text-brand-navy">مركز سمارت الدولي التدريبي</p>
+      </div>
+      <AttendancePage
+        students={students}
+        programs={[]}
+        classes={[cls]}
+        attendanceRecords={records}
+        lockedClassId={token}
+        onSaveAttendance={async (_c, date, entries) => {
+          try {
+            await rpcSaveAttendance(token, date, entries);
+            setRecords((prev) => [
+              ...prev.filter((r) => !(r.date === date && entries.some((e) => e.studentId === r.student_id))),
+              ...entries.map((e) => ({ id: `r-${e.studentId}-${date}`, student_id: e.studentId, class_id: token, date, status: e.status, note: e.note, deleted_at: null })),
+            ]);
+            toast('تم حفظ الحضور');
+          } catch {
+            toast('تعذّر الحفظ، تأكد من الاتصال وحاول مرة أخرى', 'error');
+          }
+        }}
+        onShowToast={toast}
+      />
+      <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((t) => t.id !== id))} />
+    </div>
+  );
+};
+
+export const PublicRatingRoute: React.FC<{ teacherId: string }> = ({ teacherId }) => {
+  const [name, setName] = useState<string | null | undefined>(undefined);
+  useEffect(() => { rpcTeacherName(teacherId).then(setName).catch(() => setName(null)); }, [teacherId]);
+  if (name === undefined) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  const teachers: Teacher[] = name
+    ? [{ id: teacherId, full_name: name, phone: '', specialization: '', status: 'active', created_at: '', deleted_at: null }]
+    : [];
+  return (
+    <TrainerRatingView
+      teacherId={teacherId}
+      teachers={teachers}
+      onSubmit={(e) => { rpcRate(teacherId, e.score, e.comment).catch(() => undefined); }}
+    />
+  );
+};
+
+export const PublicCertRoute: React.FC<{ serial: string }> = ({ serial }) => {
+  const [data, setData] = useState<Record<string, unknown> | null | undefined>(undefined);
+  useEffect(() => { rpcVerifyCert(serial).then((d) => setData(d)).catch(() => setData(null)); }, [serial]);
+  if (data === undefined) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  const d = data as Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const certs: Certificate[] = d ? [{
+    id: 'x', serial: d.serial, student_id: 'x', program_name: d.program_name ?? '', course_name: d.course_name ?? '', group_no: d.group_no ?? '',
+    trainer_name: d.trainer_name ?? '', start_date: d.start_date ?? '', end_date: d.end_date ?? '', hours: Number(d.hours ?? 0),
+    attendance_pct: Number(d.attendance_pct ?? 0), final_score: Number(d.final_score ?? 0), grade: d.grade ?? '', issue_date: d.issue_date ?? '',
+  }] : [];
+  const studs: Student[] = d ? [{
+    id: 'x', first_name: d.student_name, father_name: '', grandfather_name: '', phone: '', national_id: '', level_id: 0, program_id: '',
+    class_id: null, status: 'graduated', notes: '', registered_at: '', graduated_at: null, deleted_at: null,
+  }] : [];
+  return <CertificateView serial={serial} certificates={certs} students={studs} />;
+};

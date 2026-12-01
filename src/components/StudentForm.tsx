@@ -74,8 +74,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
       national_id: z
         .string()
         .trim()
-        .min(1, 'رقم الهوية مطلوب')
-        .regex(NATIONAL_ID_REGEX, 'رقم الهوية يجب أن يكون 9 أرقام'),
+        .refine((v) => v === '' || NATIONAL_ID_REGEX.test(v), 'رقم الهوية يجب أن يكون 9 أرقام'),
       level_id: z
         .number({ error: 'يرجى اختيار المستوى' })
         .min(1, 'يرجى اختيار المستوى')
@@ -91,6 +90,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
       const duplicate = existingStudents.some(
         (s) =>
           !s.deleted_at &&
+          data.national_id !== '' &&
           s.national_id === data.national_id &&
           s.id !== editingStudent?.id
       );

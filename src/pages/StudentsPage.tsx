@@ -25,11 +25,13 @@ interface StudentsPageProps {
   onReactivateStudent: (studentId: string) => void;
 }
 
-const STATUS_META: Record<Student['status'], { label: string; tone: 'good' | 'gold' | 'bad' | 'warn' }> = {
+const STATUS_META: Record<Student['status'], { label: string; tone: 'good' | 'gold' | 'bad' | 'warn' | 'info' | 'muted' }> = {
   active: { label: 'نشط', tone: 'good' },
   graduated: { label: 'خريج', tone: 'gold' },
   withdrawn: { label: 'منسحب', tone: 'bad' },
   suspended: { label: 'متوقف', tone: 'warn' },
+  postponed: { label: 'مؤجل', tone: 'info' },
+  finished: { label: 'أنهى المجموعة', tone: 'muted' },
 };
 
 export const StudentsPage: React.FC<StudentsPageProps> = ({
@@ -45,9 +47,11 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
   onReactivateStudent,
 }) => {
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | Student['status']>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | Student['status']>('active');
   const [levelFilter, setLevelFilter] = useState('all');
   const [programFilter, setProgramFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
   const live = students.filter((s) => !s.deleted_at);
   const activePrograms = programs.filter((p) => !p.deleted_at);
@@ -61,6 +65,8 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
       graduated: by('graduated'),
       withdrawn: by('withdrawn'),
       suspended: by('suspended'),
+      postponed: by('postponed'),
+      finished: by('finished'),
       newThisMonth: live.filter((s) => monthKey(s.registered_at) === thisMonth).length,
     };
   }, [live, thisMonth]);
@@ -103,6 +109,7 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
     setStatusFilter('all');
     setLevelFilter('all');
     setProgramFilter('all');
+    setPage(1);
   };
 
   return (
@@ -115,13 +122,15 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
       </PageHeader>
 
       {/* بطاقات الإحصائيات */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Kpi label="إجمالي الطلاب" value={counts.total} tone="primary" />
         <Kpi label="الطلاب النشطون" value={counts.active} tone="good" />
         <Kpi label="جدد هذا الشهر" value={counts.newThisMonth} hint={monthLabel(thisMonth)} />
         <Kpi label="المنسحبون" value={counts.withdrawn} tone="bad" />
         <Kpi label="المتوقفون" value={counts.suspended} tone="warn" />
         <Kpi label="الخريجون" value={counts.graduated} />
+        <Kpi label="المؤجلون" value={counts.postponed} />
+        <Kpi label="أنهوا المجموعة" value={counts.finished} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -178,25 +187,27 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="ابحث بالاسم أو رقم التواصل..."
             className={`${inputCls} pr-10`}
           />
         </div>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | Student['status'])} className={inputCls} aria-label="الحالة">
+        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as 'all' | Student['status']); setPage(1); }} className={inputCls} aria-label="الحالة">
           <option value="all">جميع الحالات</option>
           <option value="active">نشط</option>
           <option value="suspended">متوقف</option>
           <option value="withdrawn">منسحب</option>
           <option value="graduated">خريج</option>
+          <option value="postponed">مؤجل</option>
+          <option value="finished">أنهى المجموعة</option>
         </select>
-        <select value={programFilter} onChange={(e) => setProgramFilter(e.target.value)} className={inputCls} aria-label="البرنامج">
+        <select value={programFilter} onChange={(e) => { setProgramFilter(e.target.value); setPage(1); }} className={inputCls} aria-label="البرنامج">
           <option value="all">جميع البرامج</option>
           {activePrograms.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
-        <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className={inputCls} aria-label="المستوى">
+        <select value={levelFilter} onChange={(e) => { setLevelFilter(e.target.value); setPage(1); }} className={inputCls} aria-label="المستوى">
           <option value="all">جميع المستويات</option>
           {Array.from({ length: 12 }, (_, i) => i + 1).map((l) => (
             <option key={l} value={l}>المستوى {l}</option>
@@ -229,7 +240,7 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-soft">
-                {filtered.map((s) => {
+                {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => {
                   const name = formatFullName(s);
                   const prog = programs.find((p) => p.id === s.program_id);
                   const cls = classes.find((c) => c.id === s.class_id);
@@ -260,11 +271,13 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
                         </a>
                       </td>
                       <td className="py-3 px-3 text-sm min-w-[140px]">{prog?.name ?? '—'}</td>
-                      <td className="py-3 px-3 text-sm font-bold text-brand-navy whitespace-nowrap">المستوى {s.level_id}</td>
+                      <td className="py-3 px-3 text-sm font-bold text-brand-navy whitespace-nowrap">{s.level_id ? `المستوى ${s.level_id}` : '—'}</td>
                       <td className="py-3 px-3 text-sm min-w-[140px]">{cls?.name ?? '—'}</td>
                       <td className="py-3 px-3 text-sm tabular-nums whitespace-nowrap">{s.registered_at}</td>
                       <td className="py-3 px-3 text-xs whitespace-nowrap">
-                        {rem > 0 ? (
+                        {(s.fee_total ?? 0) === 0 ? (
+                          <span className="text-muted">لم تُحدد</span>
+                        ) : rem > 0 ? (
                           <div>
                             <Badge tone="warn">متبقي {fmtMoney(rem)}</Badge>
                             <p className="text-muted mt-1 tabular-nums">مدفوع {fmtMoney(s.fee_paid ?? 0)} من {fmtMoney(s.fee_total ?? 0)}</p>
@@ -314,6 +327,17 @@ export const StudentsPage: React.FC<StudentsPageProps> = ({
               </tbody>
             </table>
           </div>
+          {filtered.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between gap-3 p-3 border-t border-border-soft text-sm">
+              <span className="text-muted tabular-nums">
+                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} من {filtered.length}
+              </span>
+              <div className="flex gap-2">
+                <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-9 px-4 rounded-xl border border-border-soft font-bold disabled:opacity-40">السابق</button>
+                <button type="button" disabled={page * PAGE_SIZE >= filtered.length} onClick={() => setPage((p) => p + 1)} className="h-9 px-4 rounded-xl border border-border-soft font-bold disabled:opacity-40">التالي</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -313,7 +313,7 @@ export const AttendancePage: React.FC<AttendancePageProps> = ({
             type="button"
             onClick={() =>
               onCopyLink(
-                `${window.location.origin}${window.location.pathname}#/attend/${selectedClassId}`,
+                `${window.location.origin}${window.location.pathname}#/attend/${activeClasses.find((c) => c.id === selectedClassId)?.attendance_token ?? selectedClassId}`,
                 'تم نسخ رابط الحضور، شاركه مع مدرب هذه الشعبة'
               )
             }

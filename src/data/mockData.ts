@@ -19,7 +19,7 @@ export const TRAINER_SPECIALIZATION_SUGGESTIONS = [
   'لغة أعمال',
 ] as const;
 
-export type StudentStatus = 'active' | 'graduated' | 'withdrawn' | 'suspended';
+export type StudentStatus = 'active' | 'graduated' | 'withdrawn' | 'suspended' | 'postponed' | 'finished';
 export type TrainerStatus = 'active' | 'on_leave';
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
 
@@ -65,6 +65,7 @@ export interface TrainingClass {
   room: string;
   max_capacity: number;
   group_no?: string;
+  attendance_token?: string;
   start_date?: string;
   end_date?: string;
   total_hours?: number;

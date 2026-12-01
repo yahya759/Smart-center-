@@ -6,7 +6,7 @@ import { LogIn, Lock, Mail } from 'lucide-react';
 import { Logo } from '../components/Logo';
 
 interface LoginPageProps {
-  onLoginSuccess: () => void;
+  onLogin: (email: string, password: string) => Promise<string | null>;
 }
 
 const loginSchema = z.object({
@@ -16,7 +16,9 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
+  const [loginError, setLoginError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
   const {
     register,
     handleSubmit,
@@ -24,8 +26,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'walaa@smartcenter.edu',
-      password: '••••••••',
+      email: '',
+      password: '',
     },
   });
 
@@ -57,7 +59,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         </div>
 
         <form
-          onSubmit={handleSubmit(() => onLoginSuccess())}
+          onSubmit={handleSubmit(async (v) => {
+            setBusy(true);
+            setLoginError(null);
+            const err = await onLogin(v.email, v.password);
+            if (err) setLoginError(err);
+            setBusy(false);
+          })}
           className="space-y-4"
           noValidate
         >
@@ -107,12 +115,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             )}
           </div>
 
+          {loginError && (
+            <p role="alert" className="text-sm font-semibold text-att-absent">{loginError}</p>
+          )}
+
           <button
             type="submit"
+            disabled={busy}
             className="w-full h-11 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors mt-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <LogIn className="w-4 h-4" />
-            <span>دخول إلى لوحة التحكم</span>
+            <span>{busy ? 'جارٍ الدخول...' : 'دخول إلى لوحة التحكم'}</span>
           </button>
         </form>
 

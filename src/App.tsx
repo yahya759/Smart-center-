@@ -1,15 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { Smartphone, X, CheckCircle2 } from 'lucide-react';
 import {
-  INITIAL_STUDENTS,
-  INITIAL_TEACHERS,
-  INITIAL_PROGRAMS,
-  INITIAL_LEVELS,
-  INITIAL_CLASSES,
-  INITIAL_ENROLLMENTS,
-  INITIAL_ATTENDANCE,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_MESSAGES,
   Student,
   Teacher,
   Program,
@@ -22,18 +13,6 @@ import {
   AppMessage,
 } from './data/mockData';
 import {
-  enrichStudents,
-  enrichTeachers,
-  enrichClasses,
-  seedMinistry,
-  seedFluent,
-  INITIAL_PLACEMENT,
-  INITIAL_CONV_EVALS,
-  INITIAL_TRAINER_EVALS,
-  INITIAL_OBSERVATIONS,
-  INITIAL_EXPENSES,
-  INITIAL_CERTS,
-  INITIAL_LEADS,
   PlacementTest,
   ConversationEval,
   TrainerEvaluation,
@@ -46,7 +25,6 @@ import {
   todayISO,
   StaffAttendance,
   StaffStatus,
-  INITIAL_STAFF_ATTENDANCE,
   DEFAULT_WORK_DAYS,
 } from './data/extended';
 import { StaffAttendancePage } from './pages/StaffAttendancePage';
@@ -55,7 +33,6 @@ import { CertificatesPage } from './pages/CertificatesPage';
 import { MinistryPage } from './pages/MinistryPage';
 import { FluentPage } from './pages/FluentPage';
 import { LeadsPage } from './pages/LeadsPage';
-import { TrainerRatingView, CertificateView } from './pages/PublicPages';
 import { Sidebar, NavPage } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { ToastContainer, ToastItem } from './components/Toast';
@@ -66,6 +43,9 @@ import { ClassForm, ClassFormValues } from './components/ClassForm';
 import { Logo } from './components/Logo';
 
 import { LoginPage } from './pages/LoginPage';
+import { supabase } from './lib/supabase';
+import * as api from './data/api';
+import { PublicAttendanceRoute, PublicRatingRoute, PublicCertRoute } from './pages/PublicPages';
 import { DashboardPage } from './pages/DashboardPage';
 import { StudentsPage } from './pages/StudentsPage';
 import { StudentDetailsPage } from './pages/StudentDetailsPage';
@@ -78,7 +58,9 @@ import { GraduatesPage } from './pages/GraduatesPage';
 import { SettingsPage, HelpPage } from './pages/SettingsPage';
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [dataLoading, setDataLoading] = useState(false);
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
@@ -89,27 +71,27 @@ export default function App() {
   const [mobileAppModalOpen, setMobileAppModalOpen] = useState(false);
 
   // Domain state (structured identically to Supabase tables)
-  const [students, setStudents] = useState<Student[]>(() => enrichStudents(INITIAL_STUDENTS));
-  const [teachers, setTeachers] = useState<Teacher[]>(() => enrichTeachers(INITIAL_TEACHERS));
-  const [programs, setPrograms] = useState<Program[]>(INITIAL_PROGRAMS);
-  const [levels, setLevels] = useState<LevelItem[]>(INITIAL_LEVELS);
-  const [classes, setClasses] = useState<TrainingClass[]>(() => enrichClasses(INITIAL_CLASSES));
-  const [enrollments, setEnrollments] = useState<EnrollmentRecord[]>(INITIAL_ENROLLMENTS);
-  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>(INITIAL_ATTENDANCE);
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
-  const [messages, setMessages] = useState<AppMessage[]>(INITIAL_MESSAGES);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [levels, setLevels] = useState<LevelItem[]>([]);
+  const [classes, setClasses] = useState<TrainingClass[]>([]);
+  const [enrollments, setEnrollments] = useState<EnrollmentRecord[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [messages, setMessages] = useState<AppMessage[]>([]);
 
   // Extended domain state
-  const [placementTests, setPlacementTests] = useState<PlacementTest[]>(INITIAL_PLACEMENT);
-  const [convEvals, setConvEvals] = useState<ConversationEval[]>(INITIAL_CONV_EVALS);
-  const [trainerEvals, setTrainerEvals] = useState<TrainerEvaluation[]>(INITIAL_TRAINER_EVALS);
-  const [observations, setObservations] = useState<ClassObservation[]>(INITIAL_OBSERVATIONS);
-  const [expenses, setExpenses] = useState<Expense[]>(INITIAL_EXPENSES);
-  const [certificates, setCertificates] = useState<Certificate[]>(INITIAL_CERTS);
-  const [ministry, setMinistry] = useState<MinistryRecord[]>(() => seedMinistry(enrichClasses(INITIAL_CLASSES)));
-  const [fluent, setFluent] = useState<FluentProfile[]>(() => seedFluent(enrichStudents(INITIAL_STUDENTS)));
-  const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
-  const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>(INITIAL_STAFF_ATTENDANCE);
+  const [placementTests, setPlacementTests] = useState<PlacementTest[]>([]);
+  const [convEvals, setConvEvals] = useState<ConversationEval[]>([]);
+  const [trainerEvals, setTrainerEvals] = useState<TrainerEvaluation[]>([]);
+  const [observations, setObservations] = useState<ClassObservation[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [ministry, setMinistry] = useState<MinistryRecord[]>([]);
+  const [fluent, setFluent] = useState<FluentProfile[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>([]);
   const [workDays, setWorkDays] = useState(DEFAULT_WORK_DAYS);
 
   // Hash routing for public links (#/attend/:classId, #/rate/:teacherId, #/cert/:serial)
@@ -184,261 +166,108 @@ export default function App() {
     setActivePage('attendance');
   };
 
-  // Student CRUD
-  const handleOpenAddStudent = () => {
-    setEditingStudent(null);
-    setStudentFormOpen(true);
-  };
+  // ===== تحميل البيانات من Supabase =====
+  const refresh = useCallback(async () => {
+    const d = await api.loadAll();
+    setStudents(d.students); setTeachers(d.teachers); setPrograms(d.programs); setLevels(d.levels); setClasses(d.classes);
+    setEnrollments(d.enrollments); setAttendanceRecords(d.attendance); setStaffAttendance(d.staffAttendance);
+    setPlacementTests(d.placement); setConvEvals(d.convEvals); setTrainerEvals(d.trainerEvals); setObservations(d.observations);
+    setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setFluent(d.fluent); setLeads(d.leads);
+    setWorkDays(d.workDays);
+  }, []);
 
-  const handleOpenEditStudent = (student: Student) => {
-    setEditingStudent(student);
-    setStudentFormOpen(true);
-  };
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setIsAuthenticated(!!data.session);
+      setAuthReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setIsAuthenticated(!!session));
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
-  const handleSubmitStudent = (values: StudentFormValues, editingId?: string) => {
-    const today = new Date().toISOString().slice(0, 10);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setDataLoading(true);
+    refresh()
+      .catch((e: Error) => showToast(`تعذّر تحميل البيانات: ${e.message}`, 'error'))
+      .finally(() => setDataLoading(false));
+  }, [isAuthenticated, refresh, showToast]);
 
-    if (editingId) {
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === editingId
-            ? {
-                ...s,
-                first_name: values.first_name,
-                father_name: values.father_name,
-                grandfather_name: values.grandfather_name,
-                phone: values.phone,
-                national_id: values.national_id,
-                level_id: values.level_id,
-                program_id: values.program_id,
-                class_id: values.class_id || null,
-                notes: values.notes ?? '',
-                age: values.age,
-                fee_total: values.fee_total,
-                fee_paid: values.fee_paid,
-              }
-            : s
-        )
-      );
-      showToast('تم تحديث بيانات الطالب بنجاح');
-    } else {
-      const newId = `stu-${Date.now()}`;
-      const newStudent: Student = {
-        id: newId,
-        first_name: values.first_name,
-        father_name: values.father_name,
-        grandfather_name: values.grandfather_name,
-        phone: values.phone,
-        national_id: values.national_id,
-        level_id: values.level_id,
-        program_id: values.program_id,
-        class_id: values.class_id || null,
-        status: 'active',
-        notes: values.notes ?? '',
-        registered_at: today,
-        graduated_at: null,
-        age: values.age,
-        fee_total: values.fee_total,
-        fee_paid: values.fee_paid,
-        academic_result: null,
-        withdrawn_at: null,
-        deleted_at: null,
-      };
-      setStudents((prev) => [newStudent, ...prev]);
-      setEnrollments((prev) => [
-        ...prev,
-        {
-          id: `enr-${Date.now()}`,
-          student_id: newId,
-          program_id: values.program_id,
-          level_number: values.level_id,
-          class_id: values.class_id || null,
-          status: 'in_progress',
-          enrolled_at: today,
-          completed_at: null,
-          deleted_at: null,
-        },
-      ]);
-      showToast('تمت إضافة الطالب بنجاح');
+  // حفظ ثم إعادة تحميل
+  const run = async (fn: () => Promise<unknown>, okMsg?: string, reload = true): Promise<boolean> => {
+    try {
+      await fn();
+      if (reload) await refresh();
+      if (okMsg) showToast(okMsg);
+      return true;
+    } catch (e) {
+      showToast(`تعذّر الحفظ: ${(e as Error).message}`, 'error');
+      return false;
     }
+  };
+  // تحديث فوري ثم حفظ، وإن فشل نُعيد التحميل
+  const optimistic = async (apply: () => void, persist: () => Promise<unknown>, okMsg?: string) => {
+    apply();
+    try {
+      await persist();
+      if (okMsg) showToast(okMsg);
+    } catch (e) {
+      showToast(`تعذّر الحفظ: ${(e as Error).message}`, 'error');
+      refresh().catch(() => undefined);
+    }
+  };
 
-    setStudentFormOpen(false);
-    setEditingStudent(null);
+  // Student CRUD
+  const handleOpenAddStudent = () => { setEditingStudent(null); setStudentFormOpen(true); };
+  const handleOpenEditStudent = (student: Student) => { setEditingStudent(student); setStudentFormOpen(true); };
+
+  const handleSubmitStudent = async (values: StudentFormValues, editingId?: string) => {
+    const input: api.StudentInput = {
+      first_name: values.first_name, father_name: values.father_name, grandfather_name: values.grandfather_name,
+      phone: values.phone, national_id: values.national_id, level_id: Number(values.level_id), program_id: values.program_id,
+      class_id: values.class_id || null, notes: values.notes ?? '', age: values.age, fee_total: values.fee_total, fee_paid: values.fee_paid,
+    };
+    const ok = await run(async () => {
+      if (editingId) {
+        const prev = students.find((s) => s.id === editingId);
+        await api.updateStudent(editingId, input, prev?.class_id ?? null);
+      } else {
+        await api.createStudent(input);
+      }
+    }, editingId ? 'تم تحديث بيانات الطالب' : 'تمت إضافة الطالب بنجاح');
+    if (ok) { setStudentFormOpen(false); setEditingStudent(null); }
   };
 
   // Promote student to next level or graduate after level 12
-  const handleCompleteStudentLevel = (studentId: string) => {
-    const today = new Date().toISOString().slice(0, 10);
+  const handleCompleteStudentLevel = async (studentId: string) => {
     const target = students.find((s) => s.id === studentId);
-    if (!target || target.status === 'graduated') return;
-
-    if (target.level_id >= 12) {
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === studentId
-            ? { ...s, status: 'graduated', graduated_at: today }
-            : s
-        )
-      );
-      setEnrollments((prev) =>
-        prev.map((e) =>
-          e.student_id === studentId && e.status === 'in_progress'
-            ? { ...e, status: 'completed', completed_at: today }
-            : e
-        )
-      );
-      showToast('تم إنهاء المستوى 12 ونقل الطالب إلى أرشيف الخريجين');
-    } else {
-      const nextLevel = target.level_id + 1;
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === studentId ? { ...s, level_id: nextLevel } : s
-        )
-      );
-      setEnrollments((prev) => {
-        const updated = prev.map((e) =>
-          e.student_id === studentId && e.status === 'in_progress'
-            ? { ...e, status: 'completed' as const, completed_at: today }
-            : e
-        );
-        return [
-          ...updated,
-          {
-            id: `enr-${Date.now()}`,
-            student_id: studentId,
-            program_id: target.program_id,
-            level_number: nextLevel,
-            class_id: target.class_id,
-            status: 'in_progress',
-            enrolled_at: today,
-            completed_at: null,
-            deleted_at: null,
-          },
-        ];
-      });
-      showToast(`تمت ترقية الطالب إلى المستوى ${nextLevel} بنجاح`);
-    }
+    if (!target) return;
+    const graduate = target.level_id >= 12;
+    const next = target.level_id + 1;
+    await run(() => api.completeLevel(studentId, graduate, next), graduate ? 'تم تخريج الطالب بنجاح' : `تمت ترقية الطالب إلى المستوى ${next} بنجاح`);
   };
 
   // Trainer CRUD
-  const handleOpenAddTrainer = () => {
-    setEditingTrainer(null);
-    setTrainerFormOpen(true);
-  };
-
-  const handleOpenEditTrainer = (trainer: Teacher) => {
-    setEditingTrainer(trainer);
-    setTrainerFormOpen(true);
-  };
-
-  const handleSubmitTrainer = (values: TrainerFormValues, editingId?: string) => {
-    const today = new Date().toISOString().slice(0, 10);
-
-    if (editingId) {
-      setTeachers((prev) =>
-        prev.map((t) =>
-          t.id === editingId
-            ? {
-                ...t,
-                full_name: values.full_name,
-                phone: values.phone,
-                specialization: values.specialization,
-                status: values.status,
-                monthly_salary: values.monthly_salary,
-              }
-            : t
-        )
-      );
-      showToast('تم تحديث بيانات المدرب بنجاح');
-    } else {
-      const newTrainer: Teacher = {
-        id: `tr-${Date.now()}`,
-        full_name: values.full_name,
-        phone: values.phone,
-        specialization: values.specialization,
-        status: values.status,
-        monthly_salary: values.monthly_salary,
-        commitment_pct: 100,
-        created_at: today,
-        deleted_at: null,
-      };
-      setTeachers((prev) => [newTrainer, ...prev]);
-      showToast('تمت إضافة المدرب بنجاح');
-    }
-
-    setTrainerFormOpen(false);
-    setEditingTrainer(null);
+  const handleOpenAddTrainer = () => { setEditingTrainer(null); setTrainerFormOpen(true); };
+  const handleOpenEditTrainer = (trainer: Teacher) => { setEditingTrainer(trainer); setTrainerFormOpen(true); };
+  const handleSubmitTrainer = async (values: TrainerFormValues, editingId?: string) => {
+    const ok = await run(() => api.saveTeacher(values, editingId), editingId ? 'تم تحديث بيانات المدرب' : 'تمت إضافة المدرب بنجاح');
+    if (ok) { setTrainerFormOpen(false); setEditingTrainer(null); }
   };
 
   // Program CRUD
-  const handleSubmitProgram = (values: ProgramFormValues, editingId?: string) => {
-    const today = new Date().toISOString().slice(0, 10);
-    if (editingId) {
-      setPrograms((prev) =>
-        prev.map((p) =>
-          p.id === editingId
-            ? {
-                ...p,
-                name: values.name,
-                description: values.description,
-                icon: values.icon,
-                levels_count: values.levels_count,
-              }
-            : p
-        )
-      );
-      showToast('تم تحديث البرنامج التدريبي بنجاح');
-    } else {
-      const newProgId = `prog-${Date.now()}`;
-      const newProg: Program = {
-        id: newProgId,
-        name: values.name,
-        description: values.description,
-        icon: values.icon,
-        levels_count: values.levels_count,
-        created_at: today,
-        deleted_at: null,
-      };
-      const newLevels: LevelItem[] = Array.from(
-        { length: values.levels_count },
-        (_, idx) => ({
-          id: `${newProgId}-lvl-${idx + 1}`,
-          program_id: newProgId,
-          level_number: idx + 1,
-          title: `المستوى ${idx + 1}`,
-          content: `المحتوى التدريبي للمستوى ${idx + 1} ضمن برنامج ${values.name}.`,
-          objectives: `اجتياز المهارات العملية للمستوى ${idx + 1}.`,
-          deleted_at: null,
-        })
-      );
-      setPrograms((prev) => [...prev, newProg]);
-      setLevels((prev) => [...prev, ...newLevels]);
-      showToast('تمت إضافة البرنامج التدريبي بنجاح');
-    }
-    setProgramFormOpen(false);
-    setEditingProgram(null);
+  const handleSubmitProgram = async (values: ProgramFormValues, editingId?: string) => {
+    const ok = await run(() => api.saveProgram(values, editingId), editingId ? 'تم تحديث البرنامج' : 'تمت إضافة البرنامج التدريبي بنجاح');
+    if (ok) { setProgramFormOpen(false); setEditingProgram(null); }
   };
 
   // Class CRUD
-  const handleSubmitClass = (values: ClassFormValues, editingId?: string) => {
-    if (editingId) {
-      setClasses((prev) =>
-        prev.map((c) =>
-          c.id === editingId ? { ...c, ...values } : c
-        )
-      );
-      showToast('تم تحديث بيانات الشعبة بنجاح');
-    } else {
-      const newClass: TrainingClass = {
-        id: `cls-${Date.now()}`,
-        ...values,
-        deleted_at: null,
-      };
-      setClasses((prev) => [newClass, ...prev]);
-      showToast('تمت إضافة الشعبة بنجاح');
-    }
-    setClassFormOpen(false);
-    setEditingClass(null);
+  const handleSubmitClass = async (values: ClassFormValues, editingId?: string) => {
+    const ok = await run(
+      () => api.saveClass({ ...values } as Omit<TrainingClass, 'id' | 'deleted_at'>, editingId),
+      editingId ? 'تم تحديث المجموعة' : 'تمت إضافة المجموعة بنجاح'
+    );
+    if (ok) { setClassFormOpen(false); setEditingClass(null); }
   };
 
   // Save Attendance
@@ -446,52 +275,74 @@ export default function App() {
     classId: string,
     date: string,
     entries: { studentId: string; status: AttendanceStatus; note: string }[]
-  ) => {
-    setAttendanceRecords((prev) => {
-      const filtered = prev.filter(
-        (rec) =>
-          !(
-            rec.class_id === classId &&
-            rec.date === date &&
-            entries.some((e) => e.studentId === rec.student_id)
-          )
-      );
-      const added: AttendanceRecord[] = entries.map((e) => ({
-        id: `att-${Date.now()}-${e.studentId}`,
-        student_id: e.studentId,
-        class_id: classId,
-        date,
-        status: e.status,
-        note: e.note,
-        deleted_at: null,
-      }));
-      return [...filtered, ...added];
-    });
-    showToast('تم حفظ الحضور');
-  };
+  ) =>
+    optimistic(
+      () =>
+        setAttendanceRecords((prev) => [
+          ...prev.filter((r) => !(r.class_id === classId && r.date === date && entries.some((e) => e.studentId === r.student_id))),
+          ...entries.map((e) => ({ id: `att-${Date.now()}-${e.studentId}`, student_id: e.studentId, class_id: classId, date, status: e.status, note: e.note, deleted_at: null })),
+        ]),
+      () => api.saveAttendance(classId, date, entries),
+      'تم حفظ الحضور'
+    );
 
-  const handleSaveStaffAttendance = (
-    date: string,
-    entries: { teacherId: string; status: StaffStatus; note: string }[]
-  ) => {
-    setStaffAttendance((prev) => [
-      ...prev.filter((r) => !(r.date === date && entries.some((e) => e.teacherId === r.teacher_id))),
-      ...entries.map((e) => ({ id: `sa-${Date.now()}-${e.teacherId}`, teacher_id: e.teacherId, date, status: e.status, note: e.note })),
-    ]);
-    showToast('تم حفظ دوام المدربين');
-  };
+  const handleSaveStaffAttendance = (date: string, entries: { teacherId: string; status: StaffStatus; note: string }[]) =>
+    optimistic(
+      () =>
+        setStaffAttendance((prev) => [
+          ...prev.filter((r) => !(r.date === date && entries.some((e) => e.teacherId === r.teacher_id))),
+          ...entries.map((e) => ({ id: `sa-${Date.now()}-${e.teacherId}`, teacher_id: e.teacherId, date, status: e.status, note: e.note })),
+        ]),
+      () => api.saveStaffAttendance(date, entries),
+      'تم حفظ دوام المدربين'
+    );
 
   // Withdraw / reactivate
-  const handleWithdrawStudent = (id: string) => {
-    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'withdrawn', withdrawn_at: todayISO() } : s)));
-    showToast('تم تسجيل انسحاب الطالب');
-  };
-  const handleReactivateStudent = (id: string) => {
-    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'active', withdrawn_at: null } : s)));
-    showToast('تمت إعادة تفعيل الطالب');
-  };
+  const handleWithdrawStudent = (id: string) =>
+    optimistic(
+      () => setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'withdrawn', withdrawn_at: todayISO() } : s))),
+      () => api.setStudentStatus(id, 'withdrawn', { withdrawn_at: todayISO() }),
+      'تم تسجيل انسحاب الطالب'
+    );
+  const handleReactivateStudent = (id: string) =>
+    optimistic(
+      () => setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'active', withdrawn_at: null } : s))),
+      () => api.setStudentStatus(id, 'active', { withdrawn_at: null }),
+      'تمت إعادة تفعيل الطالب'
+    );
 
-  const uid = (p: string) => `${p}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  // الوحدات الموسّعة
+  const handleAddPlacement = (p: Omit<PlacementTest, 'id'>) => run(() => api.addPlacement(p), 'تم حفظ نتيجة تحديد المستوى');
+  const handleAddConvEval = (c: Omit<ConversationEval, 'id'>) => run(() => api.addConvEval(c), 'تم حفظ تقييم المحادثة');
+  const handleAddExpense = (e: Omit<Expense, 'id'>) => run(() => api.addExpense(e), 'تم حفظ المصروف');
+  const handleAddObservation = (o: Omit<ClassObservation, 'id'>) => run(() => api.addObservation(o), 'تم حفظ الزيارة الصفية');
+  const handleIssueCert = async (c: Certificate) => {
+    await run(async () => api.issueCertificate({ ...c, serial: await api.nextCertSerial() }), 'تم إصدار الشهادة');
+  };
+  const handleToggleMinistry = (classId: string, key: keyof Omit<MinistryRecord, 'class_id'>) => {
+    const cur = ministry.find((r) => r.class_id === classId) ?? { class_id: classId, sent: false, records_complete: false, exam_booking: false, enrollment_registry: false, results_sent: false };
+    const next = { ...cur, [key]: !cur[key] };
+    return optimistic(
+      () => setMinistry((prev) => (prev.some((r) => r.class_id === classId) ? prev.map((r) => (r.class_id === classId ? next : r)) : [...prev, next])),
+      () => api.saveMinistry(next)
+    );
+  };
+  const handleUpdateFluent = (sid: string, patch: Partial<FluentProfile>) => {
+    const cur = fluent.find((f) => f.student_id === sid);
+    if (!cur) return;
+    const next = { ...cur, ...patch };
+    return optimistic(() => setFluent((prev) => prev.map((f) => (f.student_id === sid ? next : f))), () => api.saveFluent(next));
+  };
+  const handleAddFluent = (sid: string) => {
+    const st = students.find((s) => s.id === sid);
+    const next: FluentProfile = { student_id: sid, entry_level: st?.level_id || 1, trade_name: '', speaker_score: 0, fluent_score: 0, last_assessment: '', before_video: '', after_video: '', media_consent: false };
+    return optimistic(() => setFluent((prev) => [...prev, next]), () => api.saveFluent(next), 'تمت إضافة الطالب لقاعدة المتحدثين بطلاقة');
+  };
+  const handleAddLead = (l: Omit<Lead, 'id'>) => run(() => api.addLead(l), 'تم تسجيل الاستفسار');
+  const handleUpdateLead = (id: string, patch: Partial<Lead>) =>
+    optimistic(() => setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l))), () => api.updateLead(id, patch));
+  const handleChangeWorkDays = (n: number) => optimistic(() => setWorkDays(n), () => api.saveWorkDays(n));
+
   const studentCompletedCourses = (sid: string) =>
     enrollments.filter((e) => e.student_id === sid && e.status === 'completed').length;
   const studentHours = (sid: string) =>
@@ -503,53 +354,28 @@ export default function App() {
         return a + (e.status === 'completed' ? c.total_hours ?? 0 : c.completed_hours ?? 0);
       }, 0);
 
-  // Public routes (no sidebar / no login)
+  // Public routes (no sidebar / no login): تعمل بدالّات آمنة في قاعدة البيانات
   const publicMatch = hash.match(/^#\/(attend|rate|cert)\/(.+)$/);
   if (publicMatch) {
     const [, kind, param] = publicMatch;
     const id = decodeURIComponent(param);
-    if (kind === 'attend' && !classes.some((c) => c.id === id && !c.deleted_at)) {
-      return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">رابط الحضور غير صالح</div>;
-    }
-    if (kind === 'attend') {
-      return (
-        <div className="min-h-screen bg-canvas text-ink px-3 pt-4 pb-6 sm:p-6 max-w-5xl mx-auto" dir="rtl" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
-          <div className="flex items-center gap-3 mb-4 sm:mb-5">
-            <Logo size={40} showRingText={false} />
-            <p className="text-sm font-extrabold text-brand-navy">مركز سمارت الدولي التدريبي</p>
-          </div>
-          <AttendancePage
-            students={students}
-            programs={programs}
-            classes={classes}
-            attendanceRecords={attendanceRecords}
-            lockedClassId={id}
-            onSaveAttendance={handleSaveAttendance}
-            onShowToast={showToast}
-          />
-          <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-        </div>
-      );
-    }
-    if (kind === 'rate') {
-      return (
-        <TrainerRatingView
-          teacherId={id}
-          teachers={teachers}
-          onSubmit={(e) => setTrainerEvals((prev) => [...prev, { ...e, id: uid('te') }])}
-        />
-      );
-    }
-    return <CertificateView serial={id} certificates={certificates} students={students} />;
+    if (kind === 'attend') return <PublicAttendanceRoute token={id} />;
+    if (kind === 'rate') return <PublicRatingRoute teacherId={id} />;
+    return <PublicCertRoute serial={id} />;
+  }
+
+  if (!authReady) {
+    return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
   }
 
   if (!isAuthenticated) {
     return (
       <LoginPage
-        onLoginSuccess={() => {
-          setIsAuthenticated(true);
+        onLogin={async (email, password) => {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
           setActivePage('dashboard');
-          showToast('مرحباً بكِ ولاء في نظام إدارة المركز');
+          return null;
         }}
       />
     );
@@ -565,7 +391,7 @@ export default function App() {
         activePage={activePage}
         onNavigate={handleNavigate}
         onLogout={() => {
-          setIsAuthenticated(false);
+          void supabase.auth.signOut();
         }}
         onOpenMobileAppModal={() => setMobileAppModalOpen(true)}
         mobileOpen={mobileSidebarOpen}
@@ -617,6 +443,7 @@ export default function App() {
               programs={programs}
               classes={classes}
               attendanceRecords={attendanceRecords}
+              loading={dataLoading}
               onWithdrawStudent={handleWithdrawStudent}
               onReactivateStudent={handleReactivateStudent}
               onAddStudent={handleOpenAddStudent}
@@ -649,10 +476,7 @@ export default function App() {
               staffAttendance={staffAttendance}
               workDays={workDays}
               attendanceRecords={attendanceRecords}
-              onAddObservation={(o) => {
-                setObservations((prev) => [...prev, { ...o, id: uid('ob') }]);
-                showToast('تم حفظ الزيارة الصفية');
-              }}
+              onAddObservation={handleAddObservation}
               onCopyLink={copyLink}
             />
           )}
@@ -733,7 +557,7 @@ export default function App() {
               teachers={teachers}
               records={staffAttendance}
               workDays={workDays}
-              onChangeWorkDays={setWorkDays}
+              onChangeWorkDays={handleChangeWorkDays}
               onSave={handleSaveStaffAttendance}
             />
           )}
@@ -750,9 +574,9 @@ export default function App() {
               expenses={expenses}
               staffAttendance={staffAttendance}
               workDays={workDays}
-              onAddPlacement={(p) => { setPlacementTests((prev) => [...prev, { ...p, id: uid('pt') }]); showToast('تم حفظ نتيجة تحديد المستوى'); }}
-              onAddConvEval={(c) => { setConvEvals((prev) => [...prev, { ...c, id: uid('ce') }]); showToast('تم حفظ تقييم المحادثة'); }}
-              onAddExpense={(e) => { setExpenses((prev) => [...prev, { ...e, id: uid('ex') }]); showToast('تم حفظ المصروف'); }}
+              onAddPlacement={handleAddPlacement}
+              onAddConvEval={handleAddConvEval}
+              onAddExpense={handleAddExpense}
             />
           )}
 
@@ -764,24 +588,13 @@ export default function App() {
               classes={classes}
               teachers={teachers}
               attendanceRecords={attendanceRecords}
-              onIssue={(c) => { setCertificates((prev) => [c, ...prev]); showToast('تم إصدار الشهادة'); }}
+              onIssue={handleIssueCert}
               onCopyLink={copyLink}
             />
           )}
 
           {activePage === 'ministry' && (
-            <MinistryPage
-              classes={classes}
-              programs={programs}
-              records={ministry}
-              onToggle={(classId, key) =>
-                setMinistry((prev) => {
-                  const exists = prev.some((r) => r.class_id === classId);
-                  const base = exists ? prev : [...prev, { class_id: classId, sent: false, records_complete: false, exam_booking: false, enrollment_registry: false, results_sent: false }];
-                  return base.map((r) => (r.class_id === classId ? { ...r, [key]: !r[key] } : r));
-                })
-              }
-            />
+            <MinistryPage classes={classes} programs={programs} records={ministry} onToggle={handleToggleMinistry} />
           )}
 
           {activePage === 'fluent' && (
@@ -789,19 +602,14 @@ export default function App() {
               students={students}
               programs={programs}
               profiles={fluent}
-              onUpdate={(sid, patch) => setFluent((prev) => prev.map((p) => (p.student_id === sid ? { ...p, ...patch } : p)))}
+              onUpdate={handleUpdateFluent}
+              onAdd={handleAddFluent}
               completedCourses={studentCompletedCourses}
               totalHours={studentHours}
             />
           )}
 
-          {activePage === 'leads' && (
-            <LeadsPage
-              leads={leads}
-              onAdd={(l) => { setLeads((prev) => [...prev, { ...l, id: uid('ld') }]); showToast('تم تسجيل الاستفسار'); }}
-              onUpdate={(id, patch) => setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)))}
-            />
-          )}
+          {activePage === 'leads' && <LeadsPage leads={leads} onAdd={handleAddLead} onUpdate={handleUpdateLead} />}
 
           {activePage === 'settings' && (
             <SettingsPage onShowToast={(m) => showToast(m)} />

@@ -172,7 +172,7 @@ export const ClassesPage: React.FC<ClassesPageProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onCopyLink(`${window.location.origin}${window.location.pathname}#/attend/${cls.id}`, 'تم نسخ رابط الحضور، أرسله للمدرب')}
+                          onClick={() => onCopyLink(`${window.location.origin}${window.location.pathname}#/attend/${cls.attendance_token ?? cls.id}`, 'تم نسخ رابط الحضور، أرسله للمدرب')}
                           className="h-8 px-2.5 rounded-lg border border-border-soft hover:border-brand-primary/40 hover:text-brand-primary text-xs font-bold text-ink inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                         >
                           <Link2 className="w-3.5 h-3.5" />
