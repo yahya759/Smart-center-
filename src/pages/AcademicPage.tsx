@@ -53,6 +53,7 @@ export const AcademicPage: React.FC<Props> = ({
   onDeleteExpense,
 }) => {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [typeFilter, setTypeFilter] = useState<ExpenseType | null>(null);
   const [tab, setTab] = useState('academic');
   const [modal, setModal] = useState<null | 'placement' | 'conv' | 'expense'>(null);
   const [month, setMonth] = useState(monthKey(todayISO()));
@@ -90,6 +91,7 @@ export const AcademicPage: React.FC<Props> = ({
     .filter((t) => !t.deleted_at && t.status === 'active')
     .reduce((a, t) => a + staffMonthSummary(t, staffAttendance, month, workDays).due, 0);
   const monthExpenses = expenses.filter((e) => e.month === month);
+  const shownExpenses = typeFilter ? monthExpenses.filter((e) => e.type === typeFilter) : monthExpenses;
   const sumType = (t: ExpenseType) => monthExpenses.filter((e) => e.type === t).reduce((a, e) => a + e.amount, 0);
   const otherCosts = monthExpenses.reduce((a, e) => a + e.amount, 0);
   const net = revenue - salaries - otherCosts;
@@ -203,18 +205,34 @@ export const AcademicPage: React.FC<Props> = ({
             <Kpi label="إجمالي الإيرادات (المحصّل)" value={fmtMoney(revenue)} tone="primary" hint="تراكمي من رسوم الطلاب" />
             <Kpi label="رسوم متبقية على الطلاب" value={fmtMoney(receivable)} tone="warn" />
             <Kpi label="رواتب المدربين" value={fmtMoney(salaries)} hint="المستحق بعد خصم الغياب" />
-            <Kpi label="الإيجار" value={fmtMoney(sumType('rent'))} hint={monthLabel(month)} />
-            <Kpi label="التسوق والمستلزمات" value={fmtMoney(sumType('supplies'))} hint={monthLabel(month)} />
-            <Kpi label="المصاريف التشغيلية" value={fmtMoney(sumType('operations'))} hint={monthLabel(month)} />
-            <Kpi label="مصاريف أخرى" value={fmtMoney(sumType('other'))} hint={monthLabel(month)} />
+            <button type="button" onClick={() => setTypeFilter((f) => (f === 'rent' ? null : 'rent'))} className={`text-right rounded-[18px] transition-shadow ${typeFilter === 'rent' ? 'ring-2 ring-brand-primary' : ''}`} aria-pressed={typeFilter === 'rent'}>
+              <Kpi label="الإيجار" value={fmtMoney(sumType('rent'))} hint={typeFilter === 'rent' ? 'اضغط لإلغاء التصفية' : 'اضغط لعرض وتعديل مصاريفها'} />
+            </button>
+            <button type="button" onClick={() => setTypeFilter((f) => (f === 'supplies' ? null : 'supplies'))} className={`text-right rounded-[18px] transition-shadow ${typeFilter === 'supplies' ? 'ring-2 ring-brand-primary' : ''}`} aria-pressed={typeFilter === 'supplies'}>
+              <Kpi label="التسوق والمستلزمات" value={fmtMoney(sumType('supplies'))} hint={typeFilter === 'supplies' ? 'اضغط لإلغاء التصفية' : 'اضغط لعرض وتعديل مصاريفها'} />
+            </button>
+            <button type="button" onClick={() => setTypeFilter((f) => (f === 'operations' ? null : 'operations'))} className={`text-right rounded-[18px] transition-shadow ${typeFilter === 'operations' ? 'ring-2 ring-brand-primary' : ''}`} aria-pressed={typeFilter === 'operations'}>
+              <Kpi label="المصاريف التشغيلية" value={fmtMoney(sumType('operations'))} hint={typeFilter === 'operations' ? 'اضغط لإلغاء التصفية' : 'اضغط لعرض وتعديل مصاريفها'} />
+            </button>
+            <button type="button" onClick={() => setTypeFilter((f) => (f === 'other' ? null : 'other'))} className={`text-right rounded-[18px] transition-shadow ${typeFilter === 'other' ? 'ring-2 ring-brand-primary' : ''}`} aria-pressed={typeFilter === 'other'}>
+              <Kpi label="مصاريف أخرى" value={fmtMoney(sumType('other'))} hint={typeFilter === 'other' ? 'اضغط لإلغاء التصفية' : 'اضغط لعرض وتعديل مصاريفها'} />
+            </button>
             <Kpi label="صافي الربح" value={fmtMoney(net)} tone={net >= 0 ? 'good' : 'bad'} hint="الإيرادات − الرواتب − المصاريف" />
           </div>
           <p className="text-xs text-muted">ملاحظة: الإيراد تراكمي إلى أن يُربط جدول الدفعات بتواريخ في قاعدة البيانات، بعدها يصبح الصافي شهرياً بدقة.</p>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-extrabold text-ink">
+              مصاريف {monthLabel(month)}{typeFilter ? ` — ${EXPENSE_LABEL[typeFilter]}` : ''} ({shownExpenses.length})
+            </h3>
+            {typeFilter && (
+              <button type="button" className={btnGhost} onClick={() => setTypeFilter(null)}>عرض كل الأنواع</button>
+            )}
+          </div>
           <Table head={['النوع', 'الشهر', 'المبلغ', 'ملاحظة', 'إجراءات']}>
-            {monthExpenses.length === 0 ? (
+            {shownExpenses.length === 0 ? (
               <tr><Td className="text-muted">لا توجد مصاريف مسجلة لهذا الشهر</Td><Td /><Td /><Td /><Td /></tr>
             ) : (
-              monthExpenses.map((e) => (
+              shownExpenses.map((e) => (
                 <tr key={e.id}>
                   <Td className="font-bold">{EXPENSE_LABEL[e.type]}</Td>
                   <Td>{monthLabel(e.month)}</Td>
@@ -249,6 +267,7 @@ export const AcademicPage: React.FC<Props> = ({
         onClose={() => { setModal(null); setEditingExpense(null); }}
         month={month}
         editing={editingExpense}
+        defaultType={typeFilter ?? 'rent'}
         onSave={(e) => (editingExpense ? onUpdateExpense(editingExpense.id, e) : onAddExpense(e))}
       />
     </div>
@@ -338,7 +357,7 @@ const PlacementModal: React.FC<{ open: boolean; onClose: () => void; students: S
   );
 };
 
-const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string; editing: Expense | null; onSave: (e: Omit<Expense, 'id'>) => void }> = ({ open, onClose, month, editing, onSave }) => {
+const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string; editing: Expense | null; defaultType: ExpenseType; onSave: (e: Omit<Expense, 'id'>) => void }> = ({ open, onClose, month, editing, defaultType, onSave }) => {
   const [type, setType] = useState<ExpenseType>('rent');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -346,8 +365,8 @@ const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string
   React.useEffect(() => {
     if (!open) return;
     if (editing) { setType(editing.type); setAmount(String(editing.amount)); setNote(editing.note); setM(editing.month); }
-    else { setType('rent'); setAmount(''); setNote(''); setM(month); }
-  }, [open, editing, month]);
+    else { setType(defaultType); setAmount(''); setNote(''); setM(month); }
+  }, [open, editing, month, defaultType]);
   return (
     <Modal open={open} onClose={onClose} title={editing ? 'تعديل المصروف' : `إضافة مصروف — ${monthLabel(month)}`}>
       <div className="space-y-3">
