@@ -52,7 +52,6 @@ import { StudentDetailsPage } from './pages/StudentDetailsPage';
 import { TrainersPage } from './pages/TrainersPage';
 import { AttendancePage } from './pages/AttendancePage';
 import { ProgramsPage } from './pages/ProgramsPage';
-import { ProgramDetailsPage } from './pages/ProgramDetailsPage';
 import { ClassesPage } from './pages/ClassesPage';
 import { GraduatesPage } from './pages/GraduatesPage';
 import { SettingsPage, HelpPage } from './pages/SettingsPage';
@@ -63,7 +62,6 @@ export default function App() {
   const [dataLoading, setDataLoading] = useState(false);
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
   const [attendanceInitialClassId, setAttendanceInitialClassId] = useState<string | null>(null);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -154,11 +152,6 @@ export default function App() {
   const handleViewStudent = (studentId: string) => {
     setSelectedStudentId(studentId);
     setActivePage('student-details');
-  };
-
-  const handleViewProgram = (programId: string) => {
-    setSelectedProgramId(programId);
-    setActivePage('program-details');
   };
 
   const handleStartClassAttendance = (classId: string) => {
@@ -382,7 +375,6 @@ export default function App() {
   }
 
   const activeStudent = students.find((s) => s.id === selectedStudentId);
-  const activeProgram = programs.find((p) => p.id === selectedProgramId);
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex" dir="rtl">
@@ -432,7 +424,7 @@ export default function App() {
                 setEditingProgram(null);
                 setProgramFormOpen(true);
               }}
-              onSelectProgram={handleViewProgram}
+              onSelectProgram={() => setActivePage('programs')}
               onStartClassAttendance={handleStartClassAttendance}
             />
           )}
@@ -503,21 +495,6 @@ export default function App() {
                 setEditingProgram(null);
                 setProgramFormOpen(true);
               }}
-              onEditProgram={(prog) => {
-                setEditingProgram(prog);
-                setProgramFormOpen(true);
-              }}
-              onViewProgram={handleViewProgram}
-            />
-          )}
-
-          {activePage === 'program-details' && activeProgram && (
-            <ProgramDetailsPage
-              program={activeProgram}
-              levels={levels}
-              classes={classes}
-              teachers={teachers}
-              onBack={() => setActivePage('programs')}
               onEditProgram={(prog) => {
                 setEditingProgram(prog);
                 setProgramFormOpen(true);

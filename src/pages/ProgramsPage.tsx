@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Plus,
   Pencil,
-  Eye,
   Languages,
   Award,
   Briefcase,
@@ -18,7 +17,6 @@ interface ProgramsPageProps {
   classes: TrainingClass[];
   onAddProgram: () => void;
   onEditProgram: (program: Program) => void;
-  onViewProgram: (programId: string) => void;
 }
 
 const PROGRAM_ICONS: Record<
@@ -39,7 +37,6 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
   classes,
   onAddProgram,
   onEditProgram,
-  onViewProgram,
 }) => {
   const activePrograms = programs.filter((p) => !p.deleted_at);
 
@@ -49,7 +46,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
         <div>
           <h2 className="text-2xl font-extrabold text-ink">البرامج التدريبية</h2>
           <p className="text-sm text-muted mt-1">
-            استعراض المسارات التدريبية المعتمدة ومحتوى المستويات الاثني عشر
+            استعراض المسارات التدريبية المعتمدة
           </p>
         </div>
 
@@ -83,9 +80,6 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                   <div className="w-12 h-12 rounded-2xl bg-brand-primary/10 text-brand-primary flex items-center justify-center shrink-0">
                     <Icon className="w-6 h-6" />
                   </div>
-                  <span className="text-xs font-bold text-brand-navy bg-brand-gold/25 px-3 py-1 rounded-full tabular-nums">
-                    {prog.levels_count} مستوى
-                  </span>
                 </div>
 
                 <h3 className="text-lg font-extrabold text-ink mt-4">
@@ -106,15 +100,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => onViewProgram(prog.id)}
-                  className="flex-1 h-10 px-4 rounded-xl bg-brand-primary/10 hover:bg-brand-primary hover:text-white text-brand-primary text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>عرض المستويات (12)</span>
-                </button>
+              <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => onEditProgram(prog)}
