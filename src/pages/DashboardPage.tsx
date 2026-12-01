@@ -14,7 +14,7 @@ import {
   Teacher,
   Program,
   TrainingClass,
-  WEEKLY_ATTENDANCE_MOCK,
+  AttendanceRecord,
   getInitials,
 } from '../data/mockData';
 import { StatCard } from '../components/StatCard';
@@ -23,6 +23,7 @@ import { AttendanceGauge } from '../components/AttendanceGauge';
 import { NavPage } from '../components/Sidebar';
 
 interface DashboardPageProps {
+  attendanceRecords: AttendanceRecord[];
   students: Student[];
   teachers: Teacher[];
   programs: Program[];
@@ -48,6 +49,7 @@ const PROGRAM_ICONS: Record<
 };
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
+  attendanceRecords,
   students,
   teachers,
   programs,
@@ -68,6 +70,30 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   ).length;
   const programsCount = programs.filter((p) => !p.deleted_at).length;
 
+  // ===== الحضور الأسبوعي الحقيقي (السبت ← الجمعة للأسبوع الحالي) =====
+  const DAY_NAMES = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const now = new Date();
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 1) % 7)); // السبت
+  const todayStr = iso(now);
+  const liveRecords = attendanceRecords.filter((r) => !r.deleted_at);
+  const weeklyData = DAY_NAMES.map((day, i) => {
+    const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+    const ds = iso(d);
+    const rs = liveRecords.filter((r) => r.date === ds);
+    const attended = rs.filter((r) => r.status === 'present' || r.status === 'late').length;
+    return { day, rate: rs.length ? Math.round((attended / rs.length) * 100) : 0, count: attended, isToday: ds === todayStr };
+  });
+
+  // ===== نسبة الحضور (آخر 30 يوماً) =====
+  const since = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30));
+  const recent = liveRecords.filter((r) => r.date >= since);
+  const pct = (n: number) => (recent.length ? Math.round((n / recent.length) * 100) : 0);
+  const presentPct = pct(recent.filter((r) => r.status === 'present').length);
+  const latePct = pct(recent.filter((r) => r.status === 'late').length);
+  const absentPct = recent.length ? Math.max(0, 100 - presentPct - latePct) : 0;
+
   const nextClass = classes.find((c) => !c.deleted_at) ?? classes[0];
   const nextClassTeacher = teachers.find((t) => t.id === nextClass?.teacher_id);
 
@@ -80,7 +106,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl sm:text-[28px] font-extrabold text-ink">
-            أهلاً ولاء
+            أهلاً بك
           </h2>
           <p className="text-sm text-muted mt-1">
             متابعة يومية شاملة للطلاب والمدربين والبرامج ونسب الحضور في المركز
@@ -113,26 +139,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <StatCard
           title="الطلاب"
           value={activeStudentsCount}
-          subtitle="زيادة عن الشهر الماضي"
+          subtitle="طالب نشط حالياً"
           variant="primary"
           onClick={() => onNavigate('students')}
         />
         <StatCard
           title="المدربين"
           value={activeTeachersCount}
-          subtitle="زيادة عن الشهر الماضي"
+          subtitle="مدرب فعّال"
           onClick={() => onNavigate('trainers')}
         />
         <StatCard
           title="الخريجين"
           value={graduatesCount}
-          subtitle="زيادة عن الشهر الماضي"
+          subtitle="طالب خريج"
           onClick={() => onNavigate('graduates')}
         />
         <StatCard
           title="البرامج"
           value={programsCount}
-          subtitle="زيادة عن الشهر الماضي"
+          subtitle="برنامج تدريبي"
           onClick={() => onNavigate('programs')}
         />
       </div>
@@ -140,7 +166,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       {/* Middle Row: Weekly Attendance + Alerts + Programs */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <div className="lg:col-span-5">
-          <WeeklyAttendanceChart data={WEEKLY_ATTENDANCE_MOCK} />
+          <WeeklyAttendanceChart data={weeklyData} />
         </div>
 
         {/* التنبيهات card */}
@@ -291,7 +317,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         {/* نسبة الحضور gauge */}
         <div className="lg:col-span-4">
-          <AttendanceGauge presentPct={87} latePct={7} absentPct={6} />
+          <AttendanceGauge presentPct={presentPct} latePct={latePct} absentPct={absentPct} />
         </div>
       </div>
     </div>
