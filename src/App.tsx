@@ -43,6 +43,7 @@ import { ClassForm, ClassFormValues } from './components/ClassForm';
 import { Logo } from './components/Logo';
 
 import { LoginPage } from './pages/LoginPage';
+import { SplashScreen } from './components/SplashScreen';
 import { supabase } from './lib/supabase';
 import * as api from './data/api';
 import { PublicAttendanceRoute, PublicRatingRoute, PublicCertRoute } from './pages/PublicPages';
@@ -65,6 +66,7 @@ export default function App() {
   const [profiles, setProfiles] = useState<{ id: string; full_name: string; role: string }[]>([]);
   const localWriteAt = useRef(0);
   const [dataLoading, setDataLoading] = useState(false);
+  const [initialLoaded, setInitialLoaded] = useState(false);
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [attendanceInitialClassId, setAttendanceInitialClassId] = useState<string | null>(null);
@@ -176,6 +178,9 @@ export default function App() {
     setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setFluent(d.fluent); setLeads(d.leads);
     setWorkDays(d.workDays);
     setSettings(d.settings);
+    if (typeof d.settings.center_name === 'string' && d.settings.center_name) {
+      try { localStorage.setItem('smc_center_name', d.settings.center_name as string); } catch { /* ignore */ }
+    }
     setProfiles(d.profiles);
   }, []);
 
@@ -226,11 +231,11 @@ export default function App() {
   }, [isAuthenticated, refresh]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) { setInitialLoaded(false); return; }
     setDataLoading(true);
     refresh()
       .catch((e: Error) => showToast(`تعذّر تحميل البيانات: ${e.message}`, 'error'))
-      .finally(() => setDataLoading(false));
+      .finally(() => { setDataLoading(false); setInitialLoaded(true); });
   }, [isAuthenticated, refresh, showToast]);
 
   // حفظ ثم إعادة تحميل
@@ -438,8 +443,8 @@ export default function App() {
     return <PublicCertRoute serial={id} />;
   }
 
-  if (!authReady) {
-    return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  if (!authReady || (isAuthenticated && !initialLoaded)) {
+    return <SplashScreen message={!authReady ? 'جارٍ التحقق من الحساب...' : 'جارٍ تحميل البيانات...'} />;
   }
 
   if (!isAuthenticated) {

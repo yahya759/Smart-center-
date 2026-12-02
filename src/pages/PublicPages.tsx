@@ -10,6 +10,7 @@ import {
 } from '../data/mockData';
 import { Certificate, TrainerEvaluation, todayISO } from '../data/extended';
 import { Logo } from '../components/Logo';
+import { SplashScreen } from '../components/SplashScreen';
 import { btnPrimary, inputCls } from '../components/ui';
 
 const Shell: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -293,7 +294,7 @@ export const PublicAttendanceRoute: React.FC<{ token: string }> = ({ token }) =>
       .catch(() => setState('invalid'));
   }, [token]);
 
-  if (state === 'loading') return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  if (state === 'loading') return <SplashScreen />;
   if (state === 'invalid' || !cls) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">رابط الحضور غير صالح أو منتهي</div>;
 
   return (
@@ -334,7 +335,7 @@ export const PublicRatingRoute: React.FC<{ teacherId: string }> = ({ teacherId }
     rpcTeacherName(teacherId).then(setName).catch(() => setName(null));
     rpcHasRated(teacherId, getDeviceId()).then(setRated).catch(() => setRated(false));
   }, [teacherId]);
-  if (name === undefined || rated === undefined) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  if (name === undefined || rated === undefined) return <SplashScreen />;
   const teachers: Teacher[] = name
     ? [{ id: teacherId, full_name: name, phone: '', specialization: '', status: 'active', created_at: '', deleted_at: null }]
     : [];
@@ -358,7 +359,7 @@ export const PublicRatingRoute: React.FC<{ teacherId: string }> = ({ teacherId }
 export const PublicCertRoute: React.FC<{ serial: string }> = ({ serial }) => {
   const [data, setData] = useState<Record<string, unknown> | null | undefined>(undefined);
   useEffect(() => { rpcVerifyCert(serial).then((d) => setData(d)).catch(() => setData(null)); }, [serial]);
-  if (data === undefined) return <div className="min-h-screen flex items-center justify-center text-muted" dir="rtl">جارٍ التحميل...</div>;
+  if (data === undefined) return <SplashScreen />;
   const d = data as Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
   const certs: Certificate[] = d ? [{
     id: 'x', serial: d.serial, student_id: 'x', program_name: d.program_name ?? '', course_name: d.course_name ?? '', group_no: d.group_no ?? '',
