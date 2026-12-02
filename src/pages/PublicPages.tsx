@@ -11,6 +11,7 @@ import {
 import { Certificate, TrainerEvaluation, todayISO } from '../data/extended';
 import { Logo } from '../components/Logo';
 import { SplashScreen } from '../components/SplashScreen';
+import { CertificateSite, CertificateNotFound, CertData } from './CertificateSite';
 import { btnPrimary, inputCls } from '../components/ui';
 
 const Shell: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -360,18 +361,14 @@ export const PublicRatingRoute: React.FC<{ teacherId: string }> = ({ teacherId }
 };
 
 export const PublicCertRoute: React.FC<{ serial: string }> = ({ serial }) => {
-  const [data, setData] = useState<Record<string, unknown> | null | undefined>(undefined);
-  useEffect(() => { rpcVerifyCert(serial).then((d) => setData(d)).catch(() => setData(null)); }, [serial]);
-  if (data === undefined) return <SplashScreen />;
-  const d = data as Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const certs: Certificate[] = d ? [{
-    id: 'x', serial: d.serial, student_id: 'x', program_name: d.program_name ?? '', course_name: d.course_name ?? '', group_no: d.group_no ?? '',
-    trainer_name: d.trainer_name ?? '', start_date: d.start_date ?? '', end_date: d.end_date ?? '', hours: Number(d.hours ?? 0),
-    attendance_pct: Number(d.attendance_pct ?? 0), final_score: Number(d.final_score ?? 0), grade: d.grade ?? '', issue_date: d.issue_date ?? '',
-  }] : [];
-  const studs: Student[] = d ? [{
-    id: 'x', first_name: d.student_name, father_name: '', grandfather_name: '', phone: '', national_id: '', level_id: 0, program_id: '',
-    class_id: null, status: 'graduated', notes: '', registered_at: '', graduated_at: null, deleted_at: null,
-  }] : [];
-  return <CertificateView serial={serial} certificates={certs} students={studs} />;
+  const [data, setData] = useState<CertData | null | undefined>(undefined);
+  useEffect(() => {
+    setData(undefined);
+    rpcVerifyCert(serial)
+      .then((d) => setData(d ? (d as unknown as CertData) : null))
+      .catch(() => setData(null));
+  }, [serial]);
+  if (data === undefined) return <SplashScreen message="جارٍ التحقق من الشهادة..." />;
+  if (!data) return <CertificateNotFound serial={serial} />;
+  return <CertificateSite cert={{ ...data, hours: Number(data.hours ?? 0), attendance_pct: Number(data.attendance_pct ?? 0), final_score: Number(data.final_score ?? 0) }} />;
 };

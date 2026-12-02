@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Plus, QrCode, Link2, Printer } from 'lucide-react';
+import { Plus, QrCode, Link2 } from 'lucide-react';
 import { Student, Program, TrainingClass, Teacher, AttendanceRecord, formatFullName } from '../data/mockData';
 import { Certificate, attendancePct, gradeFromScore, makeSerial, todayISO } from '../data/extended';
-import { CertificateCard } from './PublicPages';
 import { StudentPicker } from '../components/StudentPicker';
 import { Badge, Field, Modal, PageHeader, Table, Td, btnGhost, btnPrimary, inputCls } from '../components/ui';
 
@@ -31,7 +30,6 @@ export const CertificatesPage: React.FC<Props> = ({
   const [sid, setSid] = useState('');
   const [score, setScore] = useState('');
   const [course, setCourse] = useState('');
-  const [view, setView] = useState<Certificate | null>(null);
 
   const eligible = students.filter((s) => !s.deleted_at && (s.status === 'graduated' || s.status === 'active'));
   const nameOf = (id: string) => {
@@ -88,7 +86,7 @@ export const CertificatesPage: React.FC<Props> = ({
               <Td className="tabular-nums">{c.issue_date}</Td>
               <Td>
                 <div className="flex gap-1.5">
-                  <button type="button" className={btnGhost} onClick={() => setView(c)}><QrCode className="w-3.5 h-3.5" />عرض</button>
+                  <button type="button" className={btnGhost} onClick={() => window.open(`${window.location.origin}${window.location.pathname}#/cert/${c.serial}`, '_blank')}><QrCode className="w-3.5 h-3.5" />عرض</button>
                   <button
                     type="button"
                     className={btnGhost}
@@ -123,14 +121,6 @@ export const CertificatesPage: React.FC<Props> = ({
         </div>
       </Modal>
 
-      <Modal open={!!view} onClose={() => setView(null)} title="الشهادة">
-        {view && (
-          <div className="space-y-4">
-            <CertificateCard cert={view} studentName={nameOf(view.student_id)} />
-            <button type="button" className={btnPrimary} onClick={() => window.print()}><Printer className="w-4 h-4" />طباعة</button>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 };

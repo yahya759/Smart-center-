@@ -44,3 +44,17 @@
 }
 html { -webkit-text-size-adjust: 100%; }
 body { overflow-x: hidden; }
+
+/* طباعة الشهادة: صفحة A4 أفقية بدون أي عناصر موقع */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  #cert-landscape, #cert-landscape * { visibility: visible !important; }
+  #cert-landscape {
+    display: block !important; position: fixed; inset: 0; width: 297mm; height: 210mm; max-width: none !important; margin: 0 !important;
+  }
+  #cert-landscape > div { box-shadow: none !important; }
+  .no-print { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
