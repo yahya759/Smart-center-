@@ -126,6 +126,7 @@ export const TrainerRatingView: React.FC<{
 }> = ({ teacherId, teachers, alreadyRated, onSubmit }) => {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dup, setDup] = useState(false);
   const teacher = teachers.find((t) => t.id === teacherId && !t.deleted_at);
   const [score, setScore] = useState(0);
   const [comment, setComment] = useState('');
@@ -138,12 +139,13 @@ export const TrainerRatingView: React.FC<{
       </Shell>
     );
   }
-  if (alreadyRated) {
+  if (alreadyRated || dup) {
     return (
-      <Shell title="تم التقييم مسبقاً">
+      <Shell title="تم التقييم هذا الشهر">
         <p className="flex items-center gap-2 text-sm font-bold text-att-present">
-          <CheckCircle2 className="w-5 h-5" /> لقد قمت بتقييم هذا المدرب من قبل، شكراً لك.
+          <CheckCircle2 className="w-5 h-5" /> لقد قيّمت هذا المدرب هذا الشهر، شكراً لك.
         </p>
+        <p className="text-sm text-muted">يمكنك تقييمه مرة أخرى في الشهر القادم.</p>
       </Shell>
     );
   }
@@ -176,7 +178,8 @@ export const TrainerRatingView: React.FC<{
           setMsg(null);
           const r = await onSubmit({ teacher_id: teacher.id, score, comment, date: todayISO() });
           setBusy(false);
-          if (r === 'ok' || r === 'duplicate') setDone(true);
+          if (r === 'ok') setDone(true);
+          else if (r === 'duplicate') setDup(true);
           else setMsg('تعذّر إرسال التقييم، حاول مرة أخرى');
         }}
       >
