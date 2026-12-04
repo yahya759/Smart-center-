@@ -53,13 +53,13 @@ export const AttendanceGauge: React.FC<AttendanceGaugeProps> = ({
                 patternTransform="rotate(45 0 0)"
                 patternUnits="userSpaceOnUse"
               >
-                <rect width="8" height="8" fill="#E2E8F0" />
+                <rect width="8" height="8" fill="var(--color-border-soft)" />
                 <line
                   x1="0"
                   y1="0"
                   x2="0"
                   y2="8"
-                  stroke="#94A3B8"
+                  stroke="var(--color-muted)"
                   strokeWidth="2.5"
                 />
               </pattern>
@@ -89,7 +89,7 @@ export const AttendanceGauge: React.FC<AttendanceGaugeProps> = ({
             <path
               d="M 22,100 A 78,78 0 0,1 178,100"
               fill="none"
-              stroke="#1E40AF"
+              stroke="var(--color-brand-primary)"
               strokeWidth="20"
               strokeLinecap="round"
               className="gauge-arc"

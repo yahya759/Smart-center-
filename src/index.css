@@ -73,3 +73,35 @@ body { overflow-x: hidden; }
   .smc-rise, .smc-fade, .smc-pop, .smc-grow-y { animation: none !important; }
   .gauge-arc { transition: none !important; }
 }
+
+/* ===== الوضع الداكن: نفس هوية المركز (كحلي/أزرق/ذهبي) بخلفيات داكنة ===== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0A1020;
+  --color-surface: #111A2E;
+  --color-ink: #E6ECF8;
+  --color-muted: #93A1BA;
+  --color-border-soft: #223050;
+  --color-brand-primary: #4670E0;
+  --color-brand-primary-hover: #5C84EC;
+  --color-att-present: #4ADE80;
+  --color-att-present-bg: #10301E;
+  --color-att-absent: #F87171;
+  --color-att-absent-bg: #3A1618;
+  --color-att-late: #FB923C;
+  --color-att-late-bg: #3A2210;
+  --color-att-excused: #60A5FA;
+  --color-att-excused-bg: #14284A;
+}
+/* الكحلي كنص يصير أزرق فاتح مقروء، وكخلفية يبقى كحلي الهوية */
+:root[data-theme="dark"] .text-brand-navy { color: #C5D4FF; }
+:root[data-theme="dark"] .bg-brand-gold\/25 .text-brand-navy,
+:root[data-theme="dark"] .text-brand-navy.bg-brand-gold { color: #C5D4FF; }
+:root[data-theme="dark"] .shadow-xs { box-shadow: none; }
+/* الصفحات التي يجب أن تبقى فاتحة دائماً (موقع الشهادة) */
+[data-theme-lock="light"] {
+  color-scheme: light;
+  --color-canvas: #F4F7FC; --color-surface: #FFFFFF; --color-ink: #0F172A; --color-muted: #64748B; --color-border-soft: #E2E8F0;
+  --color-brand-primary: #1E40AF; --color-brand-primary-hover: #173493;
+}
+[data-theme-lock="light"] .text-brand-navy { color: #0F2A6B; }

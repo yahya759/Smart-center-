@@ -7,7 +7,10 @@ import {
   User,
   UserCheck,
   CheckCheck,
+  Moon,
+  Sun,
 } from 'lucide-react';
+import { resolveTheme, setThemeChoice, useThemeChoice } from '../lib/theme';
 import {
   Student,
   Teacher,
@@ -41,6 +44,8 @@ export const Topbar: React.FC<TopbarProps> = ({
   onNavigate,
   onOpenMobileSidebar,
 }) => {
+  const themeChoice = useThemeChoice();
+  const isDark = resolveTheme(themeChoice) === 'dark';
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [openMenu, setOpenMenu] = useState<'notifications' | 'messages' | null>(
@@ -206,6 +211,15 @@ export const Topbar: React.FC<TopbarProps> = ({
 
         {/* Right/End actions: Messages, Notifications, Admin Profile */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setThemeChoice(isDark ? 'light' : 'dark')}
+            aria-label={isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
+            title={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}
+            className="w-10 h-10 rounded-full bg-surface border border-border-soft text-muted hover:text-brand-primary hover:border-brand-primary/40 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-brand-primary"
+          >
+            {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+          </button>
           {/* Messages button */}
           <div className="relative">
             <button

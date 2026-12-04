@@ -46,6 +46,7 @@ import { Logo } from './components/Logo';
 import { LoginPage } from './pages/LoginPage';
 import { SplashScreen } from './components/SplashScreen';
 import { FloatingHScroll } from './components/FloatingHScroll';
+import { DEFAULT_CENTER_NAME } from './components/SplashScreen';
 import { supabase } from './lib/supabase';
 import * as api from './data/api';
 import { PublicAttendanceRoute, PublicRatingRoute, PublicCertRoute } from './pages/PublicPages';
@@ -370,6 +371,8 @@ export default function App() {
       'تم حذف الطالب'
     );
 
+  const centerName = typeof settings.center_name === 'string' && settings.center_name.trim() ? (settings.center_name as string) : DEFAULT_CENTER_NAME;
+  useEffect(() => { document.title = centerName; }, [centerName]);
   const isAdmin = profiles.find((p) => p.id === userId)?.role === 'admin';
   const handleSaveSettings = async (v: { center_name: string; absence_threshold: number; work_days: number }) => {
     await run(async () => {
@@ -504,6 +507,7 @@ export default function App() {
         onCloseMobile={() => setMobileSidebarOpen(false)}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        centerName={centerName}
       />
 
       {/* Main Content Shell */}

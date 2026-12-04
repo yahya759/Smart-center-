@@ -251,7 +251,7 @@ const VerifyBox: React.FC = () => {
 };
 
 const SiteShell: React.FC<{ name: string; children: React.ReactNode }> = ({ name, children }) => (
-  <div className="min-h-screen" dir="rtl" style={{ background: '#F4F7FC' }}>
+  <div className="min-h-screen" dir="rtl" data-theme-lock="light" style={{ background: '#F4F7FC', colorScheme: 'light' }}>
     <SiteHeader name={name} />
     <main className="max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-8">{children}</main>
     <footer className="no-print mt-6 py-8 text-center text-xs text-slate-500" style={{ borderTop: '1px solid #E2E8F0' }}>

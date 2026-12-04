@@ -51,6 +51,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  centerName?: string;
 }
 
 const MAIN_ITEMS: { id: NavPage; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -83,6 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   collapsed,
   onToggleCollapse,
+  centerName = 'مركز سمارت الدولي التدريبي',
 }) => {
   const isItemActive = (id: NavPage) => {
     if (id === 'students' && activePage === 'student-details') return true;
@@ -115,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!isCompact && (
               <div className="min-w-0">
                 <h1 className="text-sm font-extrabold text-brand-navy leading-snug">
-                  مركز سمارت الدولي التدريبي
+                  {centerName}
                 </h1>
                 <p className="text-[11px] font-semibold text-muted mt-0.5">
                   نظام إدارة المركز

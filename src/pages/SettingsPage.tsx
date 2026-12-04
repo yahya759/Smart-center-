@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Save, KeyRound, Users, Building2, CheckCircle2 } from 'lucide-react';
+import { Save, KeyRound, Users, Building2, CheckCircle2, Sun, Moon, MonitorSmartphone } from 'lucide-react';
+import { setThemeChoice, useThemeChoice, ThemeChoice } from '../lib/theme';
 import { Badge, Card, Field, PageHeader, btnPrimary, inputCls } from '../components/ui';
 
 interface ProfileRow { id: string; full_name: string; role: string }
@@ -28,6 +29,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [pwErr, setPwErr] = useState<string | null>(null);
+  const themeChoice = useThemeChoice();
 
   useEffect(() => {
     if (typeof settings.center_name === 'string') setCenterName(settings.center_name);
@@ -68,6 +70,31 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </button>
           {!isAdmin && <p className="text-xs text-muted">تعديل الإعدادات متاح للمدير فقط.</p>}
         </form>
+      </Card>
+
+      <Card title="المظهر" right={<Sun className="w-5 h-5 text-brand-gold" />}>
+        <p className="text-sm text-muted mb-3">اختر مظهر التطبيق. الاختيار بيتحفظ على هالجهاز فقط.</p>
+        <div className="grid grid-cols-3 gap-2 max-w-md" role="radiogroup" aria-label="المظهر">
+          {([
+            { id: 'light', label: 'فاتح', icon: Sun },
+            { id: 'dark', label: 'داكن', icon: Moon },
+            { id: 'system', label: 'تلقائي', icon: MonitorSmartphone },
+          ] as { id: ThemeChoice; label: string; icon: React.ComponentType<{ className?: string }> }[]).map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={themeChoice === o.id}
+              onClick={() => setThemeChoice(o.id)}
+              className={`h-20 rounded-2xl border flex flex-col items-center justify-center gap-1.5 text-sm font-bold transition-colors ${
+                themeChoice === o.id ? 'border-brand-primary bg-brand-primary/10 text-brand-primary' : 'border-border-soft text-muted hover:border-brand-primary/40'
+              }`}
+            >
+              <o.icon className="w-5 h-5" />
+              {o.label}
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card title="حسابي" right={<KeyRound className="w-5 h-5 text-brand-navy" />}>
