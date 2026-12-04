@@ -293,7 +293,7 @@ export const AcademicPage: React.FC<Props> = ({
                 <tr key={p.id}>
                   <Td className="tabular-nums">{p.paid_at}</Td>
                   <Td className="font-bold">{studentName(p.student_id)}</Td>
-                  <Td className="tabular-nums font-extrabold text-att-present">{fmtMoney(p.amount)}</Td>
+                  <Td className={`tabular-nums font-extrabold ${p.amount < 0 ? 'text-att-absent' : 'text-att-present'}`}>{fmtMoney(p.amount)}</Td>
                   <Td>{PAY_METHOD_LABEL[p.method]}</Td>
                   <Td>{p.note || '—'}</Td>
                   <Td>
@@ -485,8 +485,9 @@ const CollectModal: React.FC<{
   const amt = Number(amount) || 0;
   const after = Math.max(0, total - (paidBefore + amt));
 
+  const valid = editing ? amt !== 0 : amt > 0;
   const submit = async (another: boolean) => {
-    if (!student || amt <= 0) return;
+    if (!student || !valid) return;
     setBusy(true);
     const ok = await onSave(
       { student_id: student.id, amount: amt, paid_at: date, note, method, fee_total: total !== (student.fee_total ?? 0) ? total : undefined },
@@ -550,7 +551,7 @@ const CollectModal: React.FC<{
 
             <Field label="المبلغ المدفوع الآن (₪)">
               <div className="flex gap-2">
-                <input className={inputCls} type="number" min={0} autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+                <input className={inputCls} type="number" min={editing ? undefined : 0} autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
                 {remaining > 0 && (
                   <button type="button" className="h-10 px-3 rounded-xl border border-border-soft text-xs font-bold whitespace-nowrap hover:bg-canvas" onClick={() => setAmount(String(remaining))}>
                     المتبقي كامل
@@ -576,11 +577,11 @@ const CollectModal: React.FC<{
 
             <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
               {!editing && (
-                <button type="button" disabled={busy || amt <= 0} onClick={() => submit(true)} className="h-11 px-5 rounded-xl border border-border-soft text-sm font-bold hover:bg-canvas disabled:opacity-50">
+                <button type="button" disabled={busy || !valid} onClick={() => submit(true)} className="h-11 px-5 rounded-xl border border-border-soft text-sm font-bold hover:bg-canvas disabled:opacity-50">
                   تسجيل وإضافة آخر
                 </button>
               )}
-              <button type="button" disabled={busy || amt <= 0} onClick={() => submit(false)} className={`${btnPrimary} h-11 justify-center flex-1`}>
+              <button type="button" disabled={busy || !valid} onClick={() => submit(false)} className={`${btnPrimary} h-11 justify-center flex-1`}>
                 {busy ? 'جارٍ الحفظ...' : editing ? 'حفظ التعديل' : 'تسجيل الدفعة'}
               </button>
             </div>

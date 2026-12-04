@@ -250,7 +250,7 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
                 <li key={p.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
                   <span className="tabular-nums text-muted">{p.paid_at}</span>
                   <span className="text-xs text-muted flex-1 truncate">{p.note || ({ cash: 'نقداً', transfer: 'تحويل', cheque: 'شيك' } as Record<string, string>)[p.method]}</span>
-                  <span className="font-extrabold text-att-present tabular-nums">+{p.amount} ₪</span>
+                  <span className={`font-extrabold tabular-nums ${p.amount < 0 ? 'text-att-absent' : 'text-att-present'}`} dir="ltr">{p.amount > 0 ? '+' : ''}{p.amount} ₪</span>
                 </li>
               ))}
             </ul>

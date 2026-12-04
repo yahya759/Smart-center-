@@ -285,7 +285,7 @@ export default function App() {
     const ok = await run(async () => {
       if (editingId) {
         const prev = students.find((s) => s.id === editingId);
-        await api.updateStudent(editingId, input, prev?.class_id ?? null);
+        await api.updateStudent(editingId, input, prev?.class_id ?? null, prev?.fee_paid ?? 0);
       } else {
         await api.createStudent(input);
       }

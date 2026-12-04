@@ -165,11 +165,19 @@ export async function createStudent(v: StudentInput): Promise<string> {
   }
   return row.id;
 }
-export async function updateStudent(id: string, v: StudentInput, prevClassId: string | null) {
+export async function updateStudent(id: string, v: StudentInput, prevClassId: string | null, prevPaid = 0) {
   ok(await supabase.from('students').update({
     full_name: joinName(v.first_name, v.father_name, v.grandfather_name), phone: nz(v.phone), national_id: nz(v.national_id),
     level_number: v.level_id || null, status_note: nz(v.notes), fee_total: v.fee_total,
   }).eq('id', id).select('id').single());
+  // تعديل المدفوع من نموذج الطالب = دفعة تسوية (موجبة أو سالبة) تبقي سجل التحصيل مطابقاً
+  const diff = Math.round((v.fee_paid - prevPaid) * 100) / 100;
+  if (diff !== 0) {
+    ok(await supabase.from('payments').insert({
+      student_id: id, amount: diff, paid_at: new Date().toISOString().slice(0, 10),
+      note: diff > 0 ? 'تعديل من بيانات الطالب (زيادة)' : 'تعديل من بيانات الطالب (تصحيح)', method: 'cash',
+    }).select('id').single());
+  }
   if ((v.class_id || null) !== prevClassId) {
     if (prevClassId) await supabase.from('enrollments').update({ status: 'dropped' }).eq('student_id', id).eq('group_id', prevClassId);
     if (v.class_id) {
