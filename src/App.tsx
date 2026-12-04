@@ -44,6 +44,7 @@ import { Logo } from './components/Logo';
 
 import { LoginPage } from './pages/LoginPage';
 import { SplashScreen } from './components/SplashScreen';
+import { FloatingHScroll } from './components/FloatingHScroll';
 import { supabase } from './lib/supabase';
 import * as api from './data/api';
 import { PublicAttendanceRoute, PublicRatingRoute, PublicCertRoute } from './pages/PublicPages';
@@ -811,6 +812,7 @@ export default function App() {
       )}
 
       {/* Toast Stack */}
+      <FloatingHScroll />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
