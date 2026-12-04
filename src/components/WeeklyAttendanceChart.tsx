@@ -71,10 +71,11 @@ export const WeeklyAttendanceChart: React.FC<WeeklyAttendanceChartProps> = ({
                   onFocus={() => setHoveredIdx(idx)}
                   onBlur={() => setHoveredIdx(null)}
                   aria-label={`${item.day}: نسبة الحضور ${item.rate}% (${item.count} طالب)`}
-                  className={`w-full max-w-[44px] rounded-full transition-transform duration-200 relative overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
+                  className={`smc-grow-y w-full max-w-[44px] rounded-full transition-transform duration-200 relative overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
                     isHovered ? '-translate-y-0.5' : ''
                   }`}
                   style={{
+                    ['--d' as string]: `${300 + idx * 70}ms`,
                     height: `${barHeight}%`,
                     backgroundColor: item.isToday
                       ? 'var(--color-brand-gold)'

@@ -136,6 +136,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* Four Stat Cards in one row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="smc-rise" style={{ ['--d' as string]: '0ms' }}>
         <StatCard
           title="الطلاب"
           value={activeStudentsCount}
@@ -143,34 +144,41 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           variant="primary"
           onClick={() => onNavigate('students')}
         />
+        </div>
+        <div className="smc-rise" style={{ ['--d' as string]: '70ms' }}>
         <StatCard
           title="المدربين"
           value={activeTeachersCount}
           subtitle="مدرب فعّال"
           onClick={() => onNavigate('trainers')}
         />
+        </div>
+        <div className="smc-rise" style={{ ['--d' as string]: '140ms' }}>
         <StatCard
           title="الخريجين"
           value={graduatesCount}
           subtitle="طالب خريج"
           onClick={() => onNavigate('graduates')}
         />
+        </div>
+        <div className="smc-rise" style={{ ['--d' as string]: '210ms' }}>
         <StatCard
           title="البرامج"
           value={programsCount}
           subtitle="برنامج تدريبي"
           onClick={() => onNavigate('programs')}
         />
+        </div>
       </div>
 
       {/* Middle Row: Weekly Attendance + Alerts + Programs */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-5">
+        <div style={{ ['--d' as string]: '300ms' }} className="smc-rise lg:col-span-5">
           <WeeklyAttendanceChart data={weeklyData} />
         </div>
 
         {/* التنبيهات card */}
-        <div className="lg:col-span-3 bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between">
+        <div style={{ ['--d' as string]: '380ms' }} className="smc-rise lg:col-span-3 bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 mb-4">
               <h3 className="text-base font-bold text-ink">التنبيهات</h3>
@@ -219,7 +227,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
 
         {/* البرامج card */}
-        <div className="lg:col-span-4 bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between">
+        <div style={{ ['--d' as string]: '460ms' }} className="smc-rise lg:col-span-4 bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h3 className="text-base font-bold text-ink">البرامج</h3>
             <button
@@ -265,7 +273,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       {/* Bottom Row: Trainers + Attendance Gauge + Today's Session Navy Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* المدربين card */}
-        <div className="lg:col-span-5 bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between">
+        <div style={{ ['--d' as string]: '540ms' }} className="smc-rise lg:col-span-5 bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h3 className="text-base font-bold text-ink">المدربين</h3>
             <button
@@ -316,7 +324,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
 
         {/* نسبة الحضور gauge */}
-        <div className="lg:col-span-4">
+        <div style={{ ['--d' as string]: '620ms' }} className="smc-rise lg:col-span-4">
           <AttendanceGauge presentPct={presentPct} latePct={latePct} absentPct={absentPct} />
         </div>
       </div>

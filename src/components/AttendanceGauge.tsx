@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { CountUp } from './CountUp';
 
 interface AttendanceGaugeProps {
   presentPct: number;
@@ -11,6 +12,11 @@ export const AttendanceGauge: React.FC<AttendanceGaugeProps> = ({
   latePct,
   absentPct,
 }) => {
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setDrawn(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const uid = React.useId().replace(/:/g, '');
   const hatchId = `gauge-hatch-${uid}`;
 
@@ -19,8 +25,8 @@ export const AttendanceGauge: React.FC<AttendanceGaugeProps> = ({
   const r = 78;
   const halfCircumference = Math.PI * r;
 
-  const presentLen = (presentPct / 100) * halfCircumference;
-  const lateLen = (latePct / 100) * halfCircumference;
+  const presentLen = drawn ? (presentPct / 100) * halfCircumference : 0;
+  const lateLen = drawn ? (latePct / 100) * halfCircumference : 0;
 
   return (
     <div className="bg-surface rounded-[20px] border border-border-soft p-5 flex flex-col justify-between h-full">
@@ -75,7 +81,8 @@ export const AttendanceGauge: React.FC<AttendanceGaugeProps> = ({
               stroke="#E9B824"
               strokeWidth="20"
               strokeLinecap="round"
-              strokeDasharray={`${presentLen + lateLen} ${halfCircumference}`}
+              className="gauge-arc"
+              style={{ strokeDasharray: `${presentLen + lateLen} ${halfCircumference}` }}
             />
 
             {/* Present segment (royal blue) */}
@@ -85,13 +92,14 @@ export const AttendanceGauge: React.FC<AttendanceGaugeProps> = ({
               stroke="#1E40AF"
               strokeWidth="20"
               strokeLinecap="round"
-              strokeDasharray={`${presentLen} ${halfCircumference}`}
+              className="gauge-arc"
+              style={{ strokeDasharray: `${presentLen} ${halfCircumference}` }}
             />
           </svg>
 
           <div className="absolute inset-x-0 bottom-2 flex flex-col items-center">
             <span className="text-3xl font-extrabold text-ink tabular-nums leading-none">
-              {presentPct}%
+              <CountUp value={presentPct} suffix="%" />
             </span>
             <span className="text-xs font-medium text-muted mt-1">
               نسبة الانتظام العام

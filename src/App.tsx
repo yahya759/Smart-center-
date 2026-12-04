@@ -463,7 +463,7 @@ export default function App() {
   const activeStudent = students.find((s) => s.id === selectedStudentId);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex" dir="rtl">
+    <div className="min-h-screen bg-canvas text-ink flex smc-fade" dir="rtl">
       {/* Right Sidebar */}
       <Sidebar
         activePage={activePage}

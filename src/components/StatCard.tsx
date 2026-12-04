@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpLeft, TrendingUp } from 'lucide-react';
+import { CountUp } from './CountUp';
 
 interface StatCardProps {
   title: string;
@@ -54,7 +55,7 @@ export const StatCard: React.FC<StatCardProps> = ({
             isPrimary ? 'text-white' : 'text-ink'
           }`}
         >
-          {value}
+          {typeof value === 'number' ? <CountUp value={value} /> : value}
         </span>
       </div>
 

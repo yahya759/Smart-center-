@@ -16,11 +16,11 @@ export const SplashScreen: React.FC<{ message?: string }> = ({ message = 'جار
   <div className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-6 px-6" dir="rtl" role="status" aria-live="polite">
     <div className="relative">
       <span className="absolute inset-0 rounded-full bg-brand-primary/15 animate-ping" aria-hidden="true" />
-      <div className="relative">
+      <div className="relative smc-pop">
         <Logo size={96} showRingText={false} />
       </div>
     </div>
-    <div className="text-center space-y-1.5">
+    <div className="text-center space-y-1.5 smc-rise" style={{ ['--d' as string]: '250ms' }}>
       <h1 className="text-xl sm:text-2xl font-extrabold text-brand-navy">{cachedCenterName()}</h1>
       <p className="text-sm text-muted">{message}</p>
     </div>
