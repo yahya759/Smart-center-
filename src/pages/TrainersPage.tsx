@@ -196,7 +196,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
                   </div>
                   <div className="flex justify-between"><span className="text-muted">حضور طلابه</span><span className="font-bold tabular-nums">{studentsAtt != null ? `${studentsAtt}%` : '—'}</span></div>
                   <div className="flex justify-between"><span className="text-muted">الساعات التدريبية</span><span className="font-bold tabular-nums">{hours ? `${hours} ساعة` : '—'}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">الزيارات الصفية</span><span className="font-bold tabular-nums">{obs.length ? `${obs.length} • متوسط ${obsAvg}` : 'لا زيارات'}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">تقييم الحصص</span><span className="font-bold tabular-nums">{obs.length ? `${obs.length} • متوسط ${obsAvg}` : 'لا تقييمات حصص'}</span></div>
                   <div className="flex justify-between"><span className="text-muted">المستحقات هذا الشهر</span><span className="font-bold tabular-nums">{teacher.monthly_salary ? fmtMoney(sm.due) : 'الراتب لم يُحدد'}</span></div>
                 </div>
 
@@ -229,7 +229,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
                     <MessageSquareText className="w-4 h-4" /> التقييمات
                   </button>
                   <button type="button" onClick={() => { setObsFor(teacher); setObsClass(tClasses[0]?.id ?? ''); }} className={actBtn}>
-                    <EyeIcon className="w-4 h-4" /> زيارة صفية
+                    <EyeIcon className="w-4 h-4" /> تقييم حصة
                   </button>
                   <button
                     type="button"
@@ -252,7 +252,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
       <Modal open={!!reviewsFor} onClose={() => setReviewsFor(null)} title={`تقييمات ${reviewsFor?.full_name ?? ''}`}>
         <div className="space-y-4">
           <Tabs
-            tabs={[{ id: 'students', label: `تقييم الطلاب (${rEvals.length})` }, { id: 'visits', label: `الزيارات الصفية (${rObs.length})` }]}
+            tabs={[{ id: 'students', label: `تقييم الطلاب (${rEvals.length})` }, { id: 'visits', label: `تقييم الحصص (${rObs.length})` }]}
             active={reviewTab}
             onChange={setReviewTab}
           />
@@ -303,7 +303,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
           {reviewTab === 'visits' && (
             <>
               {rObs.length === 0 ? (
-                <p className="text-sm text-muted py-6 text-center">لا توجد زيارات صفية مسجلة.</p>
+                <p className="text-sm text-muted py-6 text-center">لا توجد تقييمات حصص مسجلة.</p>
               ) : (
                 <ul className="space-y-2.5 max-h-96 overflow-y-auto">
                   {rObs.map((o) => (
@@ -323,9 +323,12 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
         </div>
       </Modal>
 
-      {/* مودال الزيارة الصفية */}
-      <Modal open={!!obsFor} onClose={() => setObsFor(null)} title={`زيارة صفية — ${obsFor?.full_name ?? ''}`}>
+      {/* مودال تقييم الحصة */}
+      <Modal open={!!obsFor} onClose={() => setObsFor(null)} title={`تقييم حصة — ${obsFor?.full_name ?? ''}`}>
         <div className="space-y-3">
+          <p className="text-xs text-muted leading-relaxed">
+            قيّم الحصة التي حضرتها كمراقب: طريقة الشرح، إدارة الصف، تفاعل الطلاب، والالتزام بالمنهج.
+          </p>
           <Field label="الشعبة">
             <select className={inputCls} value={obsClass} onChange={(e) => setObsClass(e.target.value)}>
               {classes.filter((c) => !c.deleted_at && c.teacher_id === obsFor?.id).map((c) => (
@@ -347,7 +350,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
               setObsScore(''); setObsNotes(''); setObsFor(null);
             }}
           >
-            حفظ الزيارة
+            حفظ تقييم الحصة
           </button>
         </div>
       </Modal>
