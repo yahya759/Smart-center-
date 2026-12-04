@@ -20,6 +20,7 @@ import {
   Expense,
   Certificate,
   MinistryRecord,
+  MinistryRequest,
   FluentProfile,
   Lead,
   todayISO,
@@ -95,6 +96,7 @@ export default function App() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [ministry, setMinistry] = useState<MinistryRecord[]>([]);
+  const [ministryRequests, setMinistryRequests] = useState<MinistryRequest[]>([]);
   const [fluent, setFluent] = useState<FluentProfile[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>([]);
@@ -176,7 +178,7 @@ export default function App() {
     setStudents(d.students); setTeachers(d.teachers); setPrograms(d.programs); setLevels(d.levels); setClasses(d.classes);
     setEnrollments(d.enrollments); setAttendanceRecords(d.attendance); setStaffAttendance(d.staffAttendance);
     setPlacementTests(d.placement); setConvEvals(d.convEvals); setTrainerEvals(d.trainerEvals); setObservations(d.observations);
-    setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setFluent(d.fluent); setLeads(d.leads);
+    setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setMinistryRequests(d.ministryRequests); setFluent(d.fluent); setLeads(d.leads);
     setWorkDays(d.workDays);
     setSettings(d.settings);
     if (typeof d.settings.center_name === 'string' && d.settings.center_name) {
@@ -213,7 +215,7 @@ export default function App() {
     [
       'students', 'enrollments', 'groups', 'teachers', 'programs', 'attendance_records', 'staff_attendance',
       'placement_tests', 'conversation_evals', 'trainer_evaluations', 'class_observations', 'expenses',
-      'certificates', 'ministry_records', 'fluent_profiles', 'leads', 'settings', 'profiles',
+      'certificates', 'ministry_records', 'ministry_requests', 'fluent_profiles', 'leads', 'settings', 'profiles',
     ].forEach((table) => channel.on('postgres_changes', { event: '*', schema: 'public', table }, trigger));
     channel.subscribe();
     // شبكة أمان: مزامنة دورية كل 30 ثانية والتبويب ظاهر (لو انقطع الاتصال اللحظي)
@@ -408,6 +410,31 @@ export default function App() {
       () => api.saveMinistry(next)
     );
   };
+  const FLAG_OF: Record<string, keyof Omit<MinistryRecord, 'class_id' | 'note'> | undefined> = {
+    send_group: 'sent', records: 'records_complete', exam_booking: 'exam_booking', registry: 'enrollment_registry', results: 'results_sent',
+  };
+  const handleSaveMinistryRequest = async (r: Omit<MinistryRequest, 'id'>, id?: string) => {
+    const ok = await run(async () => {
+      await api.saveMinistryRequest(r, id);
+      // عند إنجاز المعاملة نعلّم الخطوة المقابلة في لوحة المجموعة
+      const flag = FLAG_OF[r.type];
+      if (r.status === 'done' && r.group_id && flag) {
+        const cur = ministry.find((m) => m.class_id === r.group_id) ?? { class_id: r.group_id, sent: false, records_complete: false, exam_booking: false, enrollment_registry: false, results_sent: false };
+        if (!cur[flag]) await api.saveMinistry({ ...cur, [flag]: true });
+      }
+    }, id ? 'تم تعديل المعاملة' : 'تمت إضافة المعاملة');
+    return ok;
+  };
+  const handleDeleteMinistryRequest = (id: string) => run(() => api.deleteMinistryRequest(id), 'تم حذف المعاملة');
+  const handleMinistryNote = (classId: string, note: string) => {
+    const cur = ministry.find((m) => m.class_id === classId) ?? { class_id: classId, sent: false, records_complete: false, exam_booking: false, enrollment_registry: false, results_sent: false };
+    const next = { ...cur, note };
+    return optimistic(
+      () => setMinistry((prev) => (prev.some((r) => r.class_id === classId) ? prev.map((r) => (r.class_id === classId ? next : r)) : [...prev, next])),
+      () => api.saveMinistry(next)
+    );
+  };
+
   const handleUpdateFluent = (sid: string, patch: Partial<FluentProfile>) => {
     const cur = fluent.find((f) => f.student_id === sid);
     if (!cur) return;
@@ -666,7 +693,17 @@ export default function App() {
           )}
 
           {activePage === 'ministry' && (
-            <MinistryPage classes={classes} programs={programs} records={ministry} onToggle={handleToggleMinistry} />
+            <MinistryPage
+              classes={classes}
+              programs={programs}
+              teachers={teachers}
+              records={ministry}
+              requests={ministryRequests}
+              onToggle={handleToggleMinistry}
+              onNote={handleMinistryNote}
+              onSaveRequest={handleSaveMinistryRequest}
+              onDeleteRequest={handleDeleteMinistryRequest}
+            />
           )}
 
           {activePage === 'fluent' && (

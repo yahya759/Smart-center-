@@ -81,6 +81,7 @@ export interface MinistryRecord {
   exam_booking: boolean;
   enrollment_registry: boolean;
   results_sent: boolean;
+  note?: string;
 }
 
 export interface FluentProfile {
@@ -342,3 +343,31 @@ export const INITIAL_STAFF_ATTENDANCE: StaffAttendance[] = [
   { id: 'sa-5', teacher_id: 'tr-2', date: '2026-11-25', status: 'absent', note: '' },
   { id: 'sa-6', teacher_id: 'tr-3', date: '2026-11-24', status: 'present', note: '' },
 ];
+
+// ---------- معاملات وزارية (طلبات مرتبطة بمجموعة أو عامة) ----------
+export type MinistryReqType = 'send_group' | 'records' | 'exam_booking' | 'registry' | 'results' | 'other';
+export type MinistryReqStatus = 'new' | 'in_progress' | 'done' | 'rejected';
+export interface MinistryRequest {
+  id: string;
+  type: MinistryReqType;
+  group_id: string | null;
+  ref_no: string;
+  status: MinistryReqStatus;
+  submitted_on: string;
+  due_on: string;
+  note: string;
+}
+export const MIN_TYPE_LABEL: Record<MinistryReqType, string> = {
+  send_group: 'إرسال مجموعة للوزارة',
+  records: 'استكمال السجلات',
+  exam_booking: 'حجز اختبار',
+  registry: 'سجل الملتحقين',
+  results: 'إرسال النتائج',
+  other: 'معاملة أخرى',
+};
+export const MIN_STATUS_LABEL: Record<MinistryReqStatus, string> = {
+  new: 'جديدة',
+  in_progress: 'قيد المتابعة',
+  done: 'منجزة',
+  rejected: 'مرفوضة / تحتاج تعديل',
+};

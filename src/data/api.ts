@@ -8,7 +8,7 @@ import {
 } from './mockData';
 import {
   PlacementTest, ConversationEval, TrainerEvaluation, ClassObservation, Expense, Certificate,
-  MinistryRecord, FluentProfile, Lead, StaffAttendance, StaffStatus,
+  MinistryRecord, FluentProfile, Lead, StaffAttendance, StaffStatus, MinistryRequest,
 } from './extended';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -53,20 +53,21 @@ export interface AppData {
   students: Student[]; enrollments: EnrollmentRecord[]; attendance: AttendanceRecord[];
   staffAttendance: StaffAttendance[]; placement: PlacementTest[]; convEvals: ConversationEval[];
   trainerEvals: TrainerEvaluation[]; observations: ClassObservation[]; expenses: Expense[];
-  certificates: Certificate[]; ministry: MinistryRecord[]; fluent: FluentProfile[]; leads: Lead[];
+  certificates: Certificate[]; ministry: MinistryRecord[]; ministryRequests: MinistryRequest[]; fluent: FluentProfile[]; leads: Lead[];
   workDays: number;
   settings: Record<string, any>;
   profiles: { id: string; full_name: string; role: string }[];
 }
 
 export async function loadAll(): Promise<AppData> {
-  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof] =
+  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof, mreq] =
     await Promise.all([
       fetchSimple('programs'), fetchSimple('teachers'), fetchSimple('groups'), fetchAll('students'),
       fetchAll('enrollments'), fetchAll('attendance_records'), fetchAll('staff_attendance'),
       fetchSimple('placement_tests'), fetchSimple('conversation_evals'), fetchSimple('trainer_evaluations'),
       fetchSimple('class_observations'), fetchSimple('expenses'), fetchSimple('certificates'),
       fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings').catch(() => []), fetchSimple('profiles').catch(() => []),
+      fetchSimple('ministry_requests').catch(() => []),
     ]);
 
   const progs: Program[] = programs.map((p) => ({
@@ -123,7 +124,8 @@ export async function loadAll(): Promise<AppData> {
     observations: ob.map((o) => ({ id: o.id, teacher_id: o.teacher_id, class_id: o.group_id ?? '', date: o.date, score: Number(o.score), observer: o.observer ?? '', notes: o.notes ?? '' })),
     expenses: ex.map((x) => ({ id: x.id, type: x.type, amount: Number(x.amount), month: x.month, note: x.note ?? '' })),
     certificates: certs.map((c) => ({ id: c.id, serial: c.serial, student_id: c.student_id, program_name: c.program_name ?? '', course_name: c.course_name ?? '', group_no: c.group_no ?? '', trainer_name: c.trainer_name ?? '', start_date: c.start_date ?? '', end_date: c.end_date ?? '', hours: Number(c.hours ?? 0), attendance_pct: Number(c.attendance_pct ?? 0), final_score: Number(c.final_score ?? 0), grade: c.grade ?? '', issue_date: c.issue_date })),
-    ministry: mi.map((m) => ({ class_id: m.group_id, sent: m.sent, records_complete: m.records_complete, exam_booking: m.exam_booking, enrollment_registry: m.enrollment_registry, results_sent: m.results_sent })),
+    ministry: mi.map((m) => ({ class_id: m.group_id, sent: m.sent, records_complete: m.records_complete, exam_booking: m.exam_booking, enrollment_registry: m.enrollment_registry, results_sent: m.results_sent, note: m.note ?? '' })),
+    ministryRequests: mreq.map((r) => ({ id: r.id, type: r.type, group_id: r.group_id, ref_no: r.ref_no ?? '', status: r.status, submitted_on: r.submitted_on ?? '', due_on: r.due_on ?? '', note: r.note ?? '' })),
     fluent: fl.map((f) => ({ student_id: f.student_id, entry_level: f.entry_level ?? 1, trade_name: f.trade_name ?? '', speaker_score: Number(f.speaker_score ?? 0), fluent_score: Number(f.fluent_score ?? 0), last_assessment: f.last_assessment ?? '', before_video: f.before_video ?? '', after_video: f.after_video ?? '', media_consent: f.media_consent })),
     leads: ld.map((l) => ({ id: l.id, name: l.name, phone: l.phone ?? '', course: l.course ?? '', inquiry_date: l.inquiry_date, secretary: l.secretary ?? '', status: l.status, lost_reason: l.lost_reason ?? '' })),
     workDays: wd ? Number(wd.value) : 26,
@@ -235,7 +237,7 @@ export async function nextCertSerial(): Promise<string> {
   return `SMC-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, '0')}`;
 }
 export async function saveMinistry(m: MinistryRecord) {
-  const { error } = await supabase.from('ministry_records').upsert({ ...m, group_id: m.class_id, class_id: undefined, updated_at: new Date().toISOString() } as any, { onConflict: 'group_id' });
+  const { error } = await supabase.from('ministry_records').upsert({ ...m, group_id: m.class_id, class_id: undefined, note: nz(m.note), updated_at: new Date().toISOString() } as any, { onConflict: 'group_id' });
   if (error) throw new Error(error.message);
 }
 export async function saveFluent(f: FluentProfile) {
@@ -323,5 +325,15 @@ export async function deleteExpense(id: string) {
 
 export async function removeFluent(studentId: string) {
   const { error } = await supabase.from('fluent_profiles').delete().eq('student_id', studentId);
+  if (error) throw new Error(error.message);
+}
+
+export async function saveMinistryRequest(r: Omit<MinistryRequest, 'id'>, id?: string): Promise<string> {
+  const row = { type: r.type, group_id: nz(r.group_id), ref_no: nz(r.ref_no), status: r.status, submitted_on: nz(r.submitted_on), due_on: nz(r.due_on), note: nz(r.note) };
+  if (id) { ok(await supabase.from('ministry_requests').update(row).eq('id', id).select('id').single()); return id; }
+  return (ok(await supabase.from('ministry_requests').insert(row).select('id').single()) as Row).id;
+}
+export async function deleteMinistryRequest(id: string) {
+  const { error } = await supabase.from('ministry_requests').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
