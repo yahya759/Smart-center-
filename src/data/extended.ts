@@ -371,3 +371,15 @@ export const MIN_STATUS_LABEL: Record<MinistryReqStatus, string> = {
   done: 'منجزة',
   rejected: 'مرفوضة / تحتاج تعديل',
 };
+
+// ---------- التحصيل (دفعات الطلاب) ----------
+export type PayMethod = 'cash' | 'transfer' | 'cheque';
+export interface Payment {
+  id: string;
+  student_id: string;
+  amount: number;
+  paid_at: string;
+  note: string;
+  method: PayMethod;
+}
+export const PAY_METHOD_LABEL: Record<PayMethod, string> = { cash: 'نقداً', transfer: 'تحويل', cheque: 'شيك' };

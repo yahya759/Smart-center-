@@ -21,6 +21,7 @@ import {
   Certificate,
   MinistryRecord,
   MinistryRequest,
+  Payment,
   FluentProfile,
   Lead,
   todayISO,
@@ -98,6 +99,7 @@ export default function App() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [ministry, setMinistry] = useState<MinistryRecord[]>([]);
   const [ministryRequests, setMinistryRequests] = useState<MinistryRequest[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [fluent, setFluent] = useState<FluentProfile[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [staffAttendance, setStaffAttendance] = useState<StaffAttendance[]>([]);
@@ -179,7 +181,7 @@ export default function App() {
     setStudents(d.students); setTeachers(d.teachers); setPrograms(d.programs); setLevels(d.levels); setClasses(d.classes);
     setEnrollments(d.enrollments); setAttendanceRecords(d.attendance); setStaffAttendance(d.staffAttendance);
     setPlacementTests(d.placement); setConvEvals(d.convEvals); setTrainerEvals(d.trainerEvals); setObservations(d.observations);
-    setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setMinistryRequests(d.ministryRequests); setFluent(d.fluent); setLeads(d.leads);
+    setExpenses(d.expenses); setCertificates(d.certificates); setMinistry(d.ministry); setMinistryRequests(d.ministryRequests); setPayments(d.payments); setFluent(d.fluent); setLeads(d.leads);
     setWorkDays(d.workDays);
     setSettings(d.settings);
     if (typeof d.settings.center_name === 'string' && d.settings.center_name) {
@@ -216,7 +218,7 @@ export default function App() {
     [
       'students', 'enrollments', 'groups', 'teachers', 'programs', 'attendance_records', 'staff_attendance',
       'placement_tests', 'conversation_evals', 'trainer_evaluations', 'class_observations', 'expenses',
-      'certificates', 'ministry_records', 'ministry_requests', 'fluent_profiles', 'leads', 'settings', 'profiles',
+      'certificates', 'ministry_records', 'ministry_requests', 'payments', 'fluent_profiles', 'leads', 'settings', 'profiles',
     ].forEach((table) => channel.on('postgres_changes', { event: '*', schema: 'public', table }, trigger));
     channel.subscribe();
     // شبكة أمان: مزامنة دورية كل 30 ثانية والتبويب ظاهر (لو انقطع الاتصال اللحظي)
@@ -438,6 +440,17 @@ export default function App() {
     );
   };
 
+  const handleSavePayment = async (
+    v: { student_id: string; amount: number; paid_at: string; note: string; method: Payment['method']; fee_total?: number },
+    id?: string
+  ) =>
+    run(async () => {
+      if (v.fee_total !== undefined) await api.setStudentFee(v.student_id, v.fee_total);
+      if (id) await api.updatePayment(id, v);
+      else await api.addPayment(v);
+    }, id ? 'تم تعديل الدفعة' : 'تم تسجيل الدفعة');
+  const handleDeletePayment = (id: string) => run(() => api.deletePayment(id), 'تم حذف الدفعة');
+
   const handleUpdateFluent = (sid: string, patch: Partial<FluentProfile>) => {
     const cur = fluent.find((f) => f.student_id === sid);
     if (!cur) return;
@@ -571,6 +584,7 @@ export default function App() {
               classes={classes}
               enrollments={enrollments}
               attendanceRecords={attendanceRecords}
+              payments={payments.filter((p) => p.student_id === activeStudent.id)}
               onBack={() => setActivePage('students')}
               onEditStudent={handleOpenEditStudent}
               onCompleteLevel={handleCompleteStudentLevel}
@@ -679,6 +693,9 @@ export default function App() {
               onAddConvEval={handleAddConvEval}
               onAddExpense={handleAddExpense}
               onUpdateExpense={handleUpdateExpense}
+              payments={payments}
+              onSavePayment={handleSavePayment}
+              onDeletePayment={handleDeletePayment}
               onDeleteExpense={handleDeleteExpense}
             />
           )}

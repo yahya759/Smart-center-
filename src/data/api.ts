@@ -8,7 +8,7 @@ import {
 } from './mockData';
 import {
   PlacementTest, ConversationEval, TrainerEvaluation, ClassObservation, Expense, Certificate,
-  MinistryRecord, FluentProfile, Lead, StaffAttendance, StaffStatus, MinistryRequest,
+  MinistryRecord, FluentProfile, Lead, StaffAttendance, StaffStatus, MinistryRequest, Payment,
 } from './extended';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -53,14 +53,14 @@ export interface AppData {
   students: Student[]; enrollments: EnrollmentRecord[]; attendance: AttendanceRecord[];
   staffAttendance: StaffAttendance[]; placement: PlacementTest[]; convEvals: ConversationEval[];
   trainerEvals: TrainerEvaluation[]; observations: ClassObservation[]; expenses: Expense[];
-  certificates: Certificate[]; ministry: MinistryRecord[]; ministryRequests: MinistryRequest[]; fluent: FluentProfile[]; leads: Lead[];
+  certificates: Certificate[]; ministry: MinistryRecord[]; ministryRequests: MinistryRequest[]; payments: Payment[]; fluent: FluentProfile[]; leads: Lead[];
   workDays: number;
   settings: Record<string, any>;
   profiles: { id: string; full_name: string; role: string }[];
 }
 
 export async function loadAll(): Promise<AppData> {
-  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof, mreq] =
+  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof, mreq, pays] =
     await Promise.all([
       fetchSimple('programs'), fetchSimple('teachers'), fetchSimple('groups'), fetchAll('students'),
       fetchAll('enrollments'), fetchAll('attendance_records'), fetchAll('staff_attendance'),
@@ -68,6 +68,7 @@ export async function loadAll(): Promise<AppData> {
       fetchSimple('class_observations'), fetchSimple('expenses'), fetchSimple('certificates'),
       fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings').catch(() => []), fetchSimple('profiles').catch(() => []),
       fetchSimple('ministry_requests').catch(() => []),
+      fetchSimple('payments').catch(() => []),
     ]);
 
   const progs: Program[] = programs.map((p) => ({
@@ -125,6 +126,7 @@ export async function loadAll(): Promise<AppData> {
     expenses: ex.map((x) => ({ id: x.id, type: x.type, amount: Number(x.amount), month: x.month, note: x.note ?? '' })),
     certificates: certs.map((c) => ({ id: c.id, serial: c.serial, student_id: c.student_id, program_name: c.program_name ?? '', course_name: c.course_name ?? '', group_no: c.group_no ?? '', trainer_name: c.trainer_name ?? '', start_date: c.start_date ?? '', end_date: c.end_date ?? '', hours: Number(c.hours ?? 0), attendance_pct: Number(c.attendance_pct ?? 0), final_score: Number(c.final_score ?? 0), grade: c.grade ?? '', issue_date: c.issue_date })),
     ministry: mi.map((m) => ({ class_id: m.group_id, sent: m.sent, records_complete: m.records_complete, exam_booking: m.exam_booking, enrollment_registry: m.enrollment_registry, results_sent: m.results_sent, note: m.note ?? '' })),
+    payments: pays.map((p) => ({ id: p.id, student_id: p.student_id, amount: Number(p.amount), paid_at: p.paid_at, note: p.note ?? '', method: (p.method ?? 'cash') as Payment['method'] })),
     ministryRequests: mreq.map((r) => ({ id: r.id, type: r.type, group_id: r.group_id, ref_no: r.ref_no ?? '', status: r.status, submitted_on: r.submitted_on ?? '', due_on: r.due_on ?? '', note: r.note ?? '' })),
     fluent: fl.map((f) => ({ student_id: f.student_id, entry_level: f.entry_level ?? 1, trade_name: f.trade_name ?? '', speaker_score: Number(f.speaker_score ?? 0), fluent_score: Number(f.fluent_score ?? 0), last_assessment: f.last_assessment ?? '', before_video: f.before_video ?? '', after_video: f.after_video ?? '', media_consent: f.media_consent })),
     leads: ld.map((l) => ({ id: l.id, name: l.name, phone: l.phone ?? '', course: l.course ?? '', inquiry_date: l.inquiry_date, secretary: l.secretary ?? '', status: l.status, lost_reason: l.lost_reason ?? '' })),
@@ -151,9 +153,12 @@ export async function createStudent(v: StudentInput): Promise<string> {
   const row = ok(await supabase.from('students').insert({
     full_name: joinName(v.first_name, v.father_name, v.grandfather_name), phone: nz(v.phone), national_id: nz(v.national_id),
     level_number: v.level_id || null, status: 'active', status_note: nz(v.notes), registered_at: today,
-    fee_total: v.fee_total, fee_paid: v.fee_paid,
+    fee_total: v.fee_total, fee_paid: 0,
     birth_date: v.age ? `${new Date().getFullYear() - v.age}-01-01` : null,
   }).select('id').single()) as Row;
+  if (v.fee_paid > 0) {
+    ok(await supabase.from('payments').insert({ student_id: row.id, amount: v.fee_paid, paid_at: today, note: 'دفعة عند التسجيل', method: 'cash' }).select('id').single());
+  }
   if (v.class_id) {
     const { count } = await supabase.from('enrollments').select('*', { count: 'exact', head: true }).eq('group_id', v.class_id);
     ok(await supabase.from('enrollments').insert({ student_id: row.id, group_id: v.class_id, seq: (count ?? 0) + 1, level_number: v.level_id || null, status: 'active', started_at: today }).select('id').single());
@@ -163,7 +168,7 @@ export async function createStudent(v: StudentInput): Promise<string> {
 export async function updateStudent(id: string, v: StudentInput, prevClassId: string | null) {
   ok(await supabase.from('students').update({
     full_name: joinName(v.first_name, v.father_name, v.grandfather_name), phone: nz(v.phone), national_id: nz(v.national_id),
-    level_number: v.level_id || null, status_note: nz(v.notes), fee_total: v.fee_total, fee_paid: v.fee_paid,
+    level_number: v.level_id || null, status_note: nz(v.notes), fee_total: v.fee_total,
   }).eq('id', id).select('id').single());
   if ((v.class_id || null) !== prevClassId) {
     if (prevClassId) await supabase.from('enrollments').update({ status: 'dropped' }).eq('student_id', id).eq('group_id', prevClassId);
@@ -336,4 +341,19 @@ export async function saveMinistryRequest(r: Omit<MinistryRequest, 'id'>, id?: s
 export async function deleteMinistryRequest(id: string) {
   const { error } = await supabase.from('ministry_requests').delete().eq('id', id);
   if (error) throw new Error(error.message);
+}
+
+export interface PaymentInput { student_id: string; amount: number; paid_at: string; note: string; method: Payment['method'] }
+export async function addPayment(p: PaymentInput): Promise<string> {
+  return (ok(await supabase.from('payments').insert({ student_id: p.student_id, amount: p.amount, paid_at: p.paid_at, note: nz(p.note), method: p.method }).select('id').single()) as Row).id;
+}
+export async function updatePayment(id: string, p: Omit<PaymentInput, 'student_id'>) {
+  ok(await supabase.from('payments').update({ amount: p.amount, paid_at: p.paid_at, note: nz(p.note), method: p.method }).eq('id', id).select('id').single());
+}
+export async function deletePayment(id: string) {
+  const { error } = await supabase.from('payments').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
+export async function setStudentFee(id: string, total: number) {
+  ok(await supabase.from('students').update({ fee_total: total }).eq('id', id).select('id').single());
 }

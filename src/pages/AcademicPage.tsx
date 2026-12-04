@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, HandCoins } from 'lucide-react';
 import { Student, Teacher, TrainingClass, Program, AttendanceRecord, formatFullName } from '../data/mockData';
 import {
   PlacementTest,
@@ -8,6 +8,9 @@ import {
   ExpenseType,
   StaffAttendance,
   staffMonthSummary,
+  Payment,
+  PayMethod,
+  PAY_METHOD_LABEL,
   EXPENSE_LABEL,
   attendancePct,
   feeRemaining,
@@ -34,6 +37,12 @@ interface Props {
   onAddExpense: (e: Omit<Expense, 'id'>) => void;
   onUpdateExpense: (id: string, e: Omit<Expense, 'id'>) => void;
   onDeleteExpense: (id: string) => void;
+  payments: Payment[];
+  onSavePayment: (
+    v: { student_id: string; amount: number; paid_at: string; note: string; method: PayMethod; fee_total?: number },
+    id?: string
+  ) => Promise<boolean>;
+  onDeletePayment: (id: string) => void;
 }
 
 export const AcademicPage: React.FC<Props> = ({
@@ -52,11 +61,15 @@ export const AcademicPage: React.FC<Props> = ({
   onAddExpense,
   onUpdateExpense,
   onDeleteExpense,
+  payments,
+  onSavePayment,
+  onDeletePayment,
 }) => {
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [typeFilter, setTypeFilter] = useState<ExpenseType | null>(null);
   const [tab, setTab] = useState('academic');
-  const [modal, setModal] = useState<null | 'placement' | 'conv' | 'expense'>(null);
+  const [modal, setModal] = useState<null | 'placement' | 'conv' | 'expense' | 'collect'>(null);
   const [month, setMonth] = useState(monthKey(todayISO()));
 
   const liveStudents = students.filter((s) => !s.deleted_at);
@@ -95,7 +108,9 @@ export const AcademicPage: React.FC<Props> = ({
   const shownExpenses = typeFilter ? monthExpenses.filter((e) => e.type === typeFilter) : monthExpenses;
   const sumType = (t: ExpenseType) => monthExpenses.filter((e) => e.type === t).reduce((a, e) => a + e.amount, 0);
   const otherCosts = monthExpenses.reduce((a, e) => a + e.amount, 0);
-  const net = revenue - salaries - otherCosts;
+  const monthPayments = payments.filter((p) => monthKey(p.paid_at) === month).sort((a, b) => b.paid_at.localeCompare(a.paid_at));
+  const monthCollected = monthPayments.reduce((a, p) => a + p.amount, 0);
+  const net = monthCollected - salaries - otherCosts;
 
   const studentName = (id: string) => {
     const s = students.find((x) => x.id === id);
@@ -200,10 +215,18 @@ export const AcademicPage: React.FC<Props> = ({
             <Field label="الشهر">
               <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={inputCls} />
             </Field>
+            <button
+              type="button"
+              className="mt-5 h-10 px-5 rounded-full bg-brand-gold hover:bg-brand-gold-hover text-brand-navy text-sm font-extrabold inline-flex items-center gap-2 transition-colors"
+              onClick={() => { setEditingPayment(null); setModal('collect'); }}
+            >
+              <HandCoins className="w-4 h-4" />تحصيل
+            </button>
             <button type="button" className={`${btnPrimary} mt-5`} onClick={() => { setEditingExpense(null); setModal('expense'); }}><Plus className="w-4 h-4" />إضافة مصروف</button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-            <Kpi label="إجمالي الإيرادات (المحصّل)" value={fmtMoney(revenue)} tone="primary" hint="تراكمي من رسوم الطلاب" />
+            <Kpi label="المحصّل هذا الشهر" value={fmtMoney(monthCollected)} tone="primary" hint={`${monthPayments.length} دفعة • ${monthLabel(month)}`} />
+            <Kpi label="إجمالي المحصّل (تراكمي)" value={fmtMoney(revenue)} />
             <Kpi label="رسوم متبقية على الطلاب" value={fmtMoney(receivable)} tone="warn" />
             <Kpi label="رواتب المدربين" value={fmtMoney(salaries)} hint="المستحق بعد خصم الغياب" />
             <button type="button" onClick={() => setTypeFilter((f) => (f === 'rent' ? null : 'rent'))} className={`text-right rounded-[18px] transition-shadow ${typeFilter === 'rent' ? 'ring-2 ring-brand-primary' : ''}`} aria-pressed={typeFilter === 'rent'}>
@@ -218,9 +241,8 @@ export const AcademicPage: React.FC<Props> = ({
             <button type="button" onClick={() => setTypeFilter((f) => (f === 'other' ? null : 'other'))} className={`text-right rounded-[18px] transition-shadow ${typeFilter === 'other' ? 'ring-2 ring-brand-primary' : ''}`} aria-pressed={typeFilter === 'other'}>
               <Kpi label="مصاريف أخرى" value={fmtMoney(sumType('other'))} hint={typeFilter === 'other' ? 'اضغط لإلغاء التصفية' : 'اضغط لعرض وتعديل مصاريفها'} />
             </button>
-            <Kpi label="صافي الربح" value={fmtMoney(net)} tone={net >= 0 ? 'good' : 'bad'} hint="الإيرادات − الرواتب − المصاريف" />
+            <Kpi label="صافي الربح" value={fmtMoney(net)} tone={net >= 0 ? 'good' : 'bad'} hint="المحصّل − الرواتب − المصاريف" />
           </div>
-          <p className="text-xs text-muted">ملاحظة: الإيراد تراكمي إلى أن يُربط جدول الدفعات بتواريخ في قاعدة البيانات، بعدها يصبح الصافي شهرياً بدقة.</p>
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-extrabold text-ink">
               مصاريف {monthLabel(month)}{typeFilter ? ` — ${EXPENSE_LABEL[typeFilter]}` : ''} ({shownExpenses.length})
@@ -258,9 +280,51 @@ export const AcademicPage: React.FC<Props> = ({
               ))
             )}
           </Table>
+
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-extrabold text-ink">سجل التحصيل — {monthLabel(month)} ({monthPayments.length})</h3>
+            <span className="text-sm font-extrabold text-att-present tabular-nums">{fmtMoney(monthCollected)}</span>
+          </div>
+          <Table head={['التاريخ', 'الطالب', 'المبلغ', 'الطريقة', 'ملاحظة', 'إجراءات']}>
+            {monthPayments.length === 0 ? (
+              <tr><Td className="text-muted">لا يوجد تحصيل مسجّل لهذا الشهر. اضغط "تحصيل" لتسجيل أول دفعة.</Td><Td /><Td /><Td /><Td /><Td /></tr>
+            ) : (
+              monthPayments.map((p) => (
+                <tr key={p.id}>
+                  <Td className="tabular-nums">{p.paid_at}</Td>
+                  <Td className="font-bold">{studentName(p.student_id)}</Td>
+                  <Td className="tabular-nums font-extrabold text-att-present">{fmtMoney(p.amount)}</Td>
+                  <Td>{PAY_METHOD_LABEL[p.method]}</Td>
+                  <Td>{p.note || '—'}</Td>
+                  <Td>
+                    <div className="flex gap-1.5">
+                      <button type="button" className={btnGhost} onClick={() => { setEditingPayment(p); setModal('collect'); }}>
+                        <Pencil className="w-3.5 h-3.5" />تعديل
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="حذف الدفعة"
+                        className="h-8 w-8 rounded-lg border border-border-soft hover:border-att-absent/50 hover:text-att-absent text-muted inline-flex items-center justify-center"
+                        onClick={() => { if (window.confirm('حذف هذه الدفعة؟ سيُنقص المبلغ من المدفوع لدى الطالب.')) onDeletePayment(p.id); }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </Td>
+                </tr>
+              ))
+            )}
+          </Table>
         </>
       )}
 
+      <CollectModal
+        open={modal === 'collect'}
+        onClose={() => { setModal(null); setEditingPayment(null); }}
+        students={liveStudents}
+        editing={editingPayment}
+        onSave={onSavePayment}
+      />
       <ConvModal open={modal === 'conv'} onClose={() => setModal(null)} students={liveStudents} teachers={teachers} onSave={onAddConvEval} />
       <PlacementModal open={modal === 'placement'} onClose={() => setModal(null)} students={liveStudents} onSave={onAddPlacement} />
       <ExpenseModal
@@ -377,6 +441,151 @@ const ExpenseModal: React.FC<{ open: boolean; onClose: () => void; month: string
         <button type="button" className={btnPrimary} disabled={amount === '' || !m} onClick={() => { onSave({ type, amount: Number(amount), month: m, note }); onClose(); }}>
           {editing ? 'حفظ التعديل' : 'حفظ'}
         </button>
+      </div>
+    </Modal>
+  );
+};
+
+const CollectModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  students: Student[];
+  editing: Payment | null;
+  onSave: (
+    v: { student_id: string; amount: number; paid_at: string; note: string; method: PayMethod; fee_total?: number },
+    id?: string
+  ) => Promise<boolean>;
+}> = ({ open, onClose, students, editing, onSave }) => {
+  const [sid, setSid] = useState('');
+  const [feeTotal, setFeeTotal] = useState('');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(todayISO());
+  const [method, setMethod] = useState<PayMethod>('cash');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    setSaved(null);
+    if (editing) {
+      setSid(editing.student_id); setAmount(String(editing.amount)); setDate(editing.paid_at); setMethod(editing.method); setNote(editing.note);
+      setFeeTotal(String(students.find((s) => s.id === editing.student_id)?.fee_total ?? 0));
+    } else {
+      setSid(''); setFeeTotal(''); setAmount(''); setDate(todayISO()); setMethod('cash'); setNote('');
+    }
+  }, [open, editing, students]);
+
+  const student = students.find((s) => s.id === sid);
+  const total = Number(feeTotal) || 0;
+  const paid = student?.fee_paid ?? 0;
+  // عند التعديل نستبعد مبلغ الدفعة نفسها من المدفوع لحساب المتبقي
+  const paidBefore = editing ? Math.max(0, paid - editing.amount) : paid;
+  const remaining = Math.max(0, total - paidBefore);
+  const amt = Number(amount) || 0;
+  const after = Math.max(0, total - (paidBefore + amt));
+
+  const submit = async (another: boolean) => {
+    if (!student || amt <= 0) return;
+    setBusy(true);
+    const ok = await onSave(
+      { student_id: student.id, amount: amt, paid_at: date, note, method, fee_total: total !== (student.fee_total ?? 0) ? total : undefined },
+      editing?.id
+    );
+    setBusy(false);
+    if (!ok) return;
+    if (another) {
+      setSaved(`${formatFullName(student)} — ${fmtMoney(amt)}`);
+      setSid(''); setFeeTotal(''); setAmount(''); setNote('');
+    } else {
+      onClose();
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title={editing ? 'تعديل دفعة' : 'تحصيل دفعة من طالب'}>
+      <div className="space-y-3">
+        {saved && (
+          <p className="text-sm font-bold text-att-present bg-att-present-bg rounded-xl px-3 py-2">تم تسجيل: {saved}. تقدر تكمل بطالب ثاني.</p>
+        )}
+        <Field label="الطالب (ابحث بالاسم أو الجوال)">
+          {editing ? (
+            <div className="h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/60 flex items-center text-sm font-bold text-ink">
+              {student ? formatFullName(student) : '—'}
+            </div>
+          ) : (
+            <StudentPicker
+              students={students}
+              value={sid}
+              onChange={(id) => {
+                setSid(id);
+                const st = students.find((x) => x.id === id);
+                setFeeTotal(st ? String(st.fee_total ?? 0) : '');
+                setAmount('');
+              }}
+            />
+          )}
+        </Field>
+
+        {student && (
+          <>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-canvas/70 p-2.5">
+                <p className="text-[11px] text-muted font-semibold">إجمالي الرسوم</p>
+                <p className="text-base font-extrabold text-ink tabular-nums">{fmtMoney(total)}</p>
+              </div>
+              <div className="rounded-xl bg-canvas/70 p-2.5">
+                <p className="text-[11px] text-muted font-semibold">المدفوع سابقاً</p>
+                <p className="text-base font-extrabold text-att-present tabular-nums">{fmtMoney(paidBefore)}</p>
+              </div>
+              <div className="rounded-xl bg-att-late-bg p-2.5">
+                <p className="text-[11px] text-att-late font-semibold">المتبقي</p>
+                <p className="text-base font-extrabold text-att-late tabular-nums">{fmtMoney(remaining)}</p>
+              </div>
+            </div>
+
+            <Field label={total === 0 ? 'إجمالي رسوم الدورة (₪) — لم تُحدد بعد، اكتبها' : 'إجمالي رسوم الدورة (₪)'}>
+              <input className={inputCls} type="number" min={0} value={feeTotal} onChange={(e) => setFeeTotal(e.target.value)} />
+            </Field>
+
+            <Field label="المبلغ المدفوع الآن (₪)">
+              <div className="flex gap-2">
+                <input className={inputCls} type="number" min={0} autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+                {remaining > 0 && (
+                  <button type="button" className="h-10 px-3 rounded-xl border border-border-soft text-xs font-bold whitespace-nowrap hover:bg-canvas" onClick={() => setAmount(String(remaining))}>
+                    المتبقي كامل
+                  </button>
+                )}
+              </div>
+            </Field>
+            {amt > 0 && (
+              <p className={`text-xs font-bold ${amt > remaining && total > 0 ? 'text-att-late' : 'text-muted'}`}>
+                {amt > remaining && total > 0 ? 'تنبيه: المبلغ أكبر من المتبقي. ' : ''}بعد هالدفعة بيصير المتبقي {fmtMoney(after)}.
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="تاريخ الدفع"><input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+              <Field label="طريقة الدفع">
+                <select className={inputCls} value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
+                  {(Object.keys(PAY_METHOD_LABEL) as PayMethod[]).map((k) => <option key={k} value={k}>{PAY_METHOD_LABEL[k]}</option>)}
+                </select>
+              </Field>
+            </div>
+            <Field label="ملاحظة (اختياري)"><input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
+              {!editing && (
+                <button type="button" disabled={busy || amt <= 0} onClick={() => submit(true)} className="h-11 px-5 rounded-xl border border-border-soft text-sm font-bold hover:bg-canvas disabled:opacity-50">
+                  تسجيل وإضافة آخر
+                </button>
+              )}
+              <button type="button" disabled={busy || amt <= 0} onClick={() => submit(false)} className={`${btnPrimary} h-11 justify-center flex-1`}>
+                {busy ? 'جارٍ الحفظ...' : editing ? 'حفظ التعديل' : 'تسجيل الدفعة'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </Modal>
   );

@@ -478,7 +478,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-ink mb-1.5">المدفوع (₪)</label>
-              <input type="number" min={0} {...register('fee_paid', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
+              <input type="number" min={0} readOnly={!!editingStudent} title={editingStudent ? 'يُسجَّل الدفع من الإدارة المالية ← تحصيل' : undefined} {...register('fee_paid', { valueAsNumber: true })} className="w-full h-11 read-only:opacity-60 read-only:cursor-not-allowed px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
             </div>
           </div>
           {(errors.age || errors.fee_paid || errors.fee_total) && (

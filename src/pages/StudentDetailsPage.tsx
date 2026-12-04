@@ -28,6 +28,7 @@ interface StudentDetailsPageProps {
   classes: TrainingClass[];
   enrollments: EnrollmentRecord[];
   attendanceRecords: AttendanceRecord[];
+  payments?: { id: string; amount: number; paid_at: string; note: string; method: string }[];
   onBack: () => void;
   onEditStudent: (student: Student) => void;
   onCompleteLevel: (studentId: string) => void;
@@ -50,6 +51,7 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
   classes,
   enrollments,
   attendanceRecords,
+  payments = [],
   onBack,
   onEditStudent,
   onCompleteLevel,
@@ -239,6 +241,21 @@ export const StudentDetailsPage: React.FC<StudentDetailsPageProps> = ({
             </div>
           );
         })()}
+
+        {payments.length > 0 && (
+          <div className="mt-5 rounded-2xl border border-border-soft overflow-hidden">
+            <p className="px-4 py-2.5 text-sm font-extrabold text-ink bg-canvas/70">سجل الدفعات ({payments.length})</p>
+            <ul className="divide-y divide-border-soft max-h-48 overflow-y-auto">
+              {[...payments].sort((a, b) => b.paid_at.localeCompare(a.paid_at)).map((p) => (
+                <li key={p.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
+                  <span className="tabular-nums text-muted">{p.paid_at}</span>
+                  <span className="text-xs text-muted flex-1 truncate">{p.note || ({ cash: 'نقداً', transfer: 'تحويل', cheque: 'شيك' } as Record<string, string>)[p.method]}</span>
+                  <span className="font-extrabold text-att-present tabular-nums">+{p.amount} ₪</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* 12-Level Progress Bar */}
         <div className="pt-6">
