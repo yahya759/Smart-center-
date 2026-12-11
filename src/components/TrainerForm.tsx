@@ -24,6 +24,7 @@ interface TrainerFormProps {
   editingTrainer: Teacher | null;
   onClose: () => void;
   onSubmitTrainer: (values: TrainerFormValues, editingId?: string) => void;
+  showSalary?: boolean;
 }
 
 const trainerSchema = z.object({
@@ -50,6 +51,7 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
   editingTrainer,
   onClose,
   onSubmitTrainer,
+  showSalary = true,
 }) => {
   const {
     register,
@@ -247,12 +249,12 @@ export const TrainerForm: React.FC<TrainerFormProps> = ({
             )}
           </div>
 
-<div>
+{showSalary && (<div>
             <div>
               <label className="block text-xs font-bold text-ink mb-1.5">الراتب الشهري (₪) — المستحقات</label>
               <input type="number" min={0} {...register('monthly_salary', { valueAsNumber: true })} className="w-full h-11 px-3.5 rounded-xl border border-border-soft bg-canvas/50 text-sm text-ink tabular-nums focus:bg-surface focus:border-brand-primary focus:outline-none" />
             </div>
-          </div>
+          </div>)}
 
           {/* Status (optional, default active) */}
           <div>

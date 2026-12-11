@@ -60,15 +60,16 @@ export interface AppData {
 }
 
 export async function loadAll(): Promise<AppData> {
-  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof, mreq, pays] =
+  const [programs, teachers, groups, students, enr, att, sAtt, pt, ce, te, ob, ex, certs, mi, fl, ld, st, prof, mreq, pays, sals] =
     await Promise.all([
       fetchSimple('programs'), fetchSimple('teachers'), fetchSimple('groups'), fetchAll('students'),
       fetchAll('enrollments'), fetchAll('attendance_records'), fetchAll('staff_attendance'),
       fetchSimple('placement_tests'), fetchSimple('conversation_evals'), fetchSimple('trainer_evaluations'),
-      fetchSimple('class_observations'), fetchSimple('expenses'), fetchSimple('certificates'),
+      fetchSimple('class_observations'), fetchSimple('expenses').catch(() => []), fetchSimple('certificates'),
       fetchSimple('ministry_records'), fetchSimple('fluent_profiles'), fetchSimple('leads'), fetchSimple('settings').catch(() => []), fetchSimple('profiles').catch(() => []),
       fetchSimple('ministry_requests').catch(() => []),
       fetchSimple('payments').catch(() => []),
+      fetchSimple('teacher_salaries').catch(() => []),
     ]);
 
   const progs: Program[] = programs.map((p) => ({
@@ -80,9 +81,10 @@ export async function loadAll(): Promise<AppData> {
       id: `${p.id}-lvl-${i + 1}`, program_id: p.id, level_number: i + 1, title: `المستوى ${i + 1}`,
       content: `المحتوى التدريبي للمستوى ${i + 1} ضمن ${p.name}.`, objectives: `اجتياز مهارات المستوى ${i + 1}.`, deleted_at: null,
     })));
+  const salMap = new Map(sals.map((x) => [x.teacher_id, x.monthly_salary]));
   const tchs: Teacher[] = teachers.map((t) => ({
     id: t.id, full_name: t.full_name, phone: t.phone ?? '', specialization: t.specialization ?? '',
-    status: t.status === 'active' ? 'active' : 'on_leave', monthly_salary: num(t.monthly_salary) ?? 0,
+    status: t.status === 'active' ? 'active' : 'on_leave', monthly_salary: num(salMap.get(t.id)) ?? 0,
     commitment_pct: 100, created_at: t.created_at?.slice(0, 10) ?? '', deleted_at: t.deleted_at,
   }));
   const classes: TrainingClass[] = groups.filter((g) => g.status === 'active' || true).map((g) => ({
@@ -157,7 +159,7 @@ export async function createStudent(v: StudentInput): Promise<string> {
     birth_date: v.age ? `${new Date().getFullYear() - v.age}-01-01` : null,
   }).select('id').single()) as Row;
   if (v.fee_paid > 0) {
-    ok(await supabase.from('payments').insert({ student_id: row.id, amount: v.fee_paid, paid_at: today, note: 'دفعة عند التسجيل', method: 'cash' }).select('id').single());
+    ok(await supabase.rpc('collect_payment', { p_student: row.id, p_amount: v.fee_paid, p_date: today, p_note: 'دفعة عند التسجيل', p_method: 'cash', p_fee_total: null }));
   }
   if (v.class_id) {
     const { count } = await supabase.from('enrollments').select('*', { count: 'exact', head: true }).eq('group_id', v.class_id);
@@ -196,11 +198,19 @@ export async function setStudentLevel(id: string, level: number) {
   ok(await supabase.from('students').update({ level_number: level }).eq('id', id).select('id').single());
 }
 
-export async function saveTeacher(v: { full_name: string; phone: string; specialization: string; status: string; monthly_salary: number }, id?: string): Promise<string> {
-  const row = { full_name: v.full_name, phone: nz(v.phone), specialization: nz(v.specialization), status: v.status === 'active' ? 'active' : 'on_leave', monthly_salary: v.monthly_salary };
-  if (id) { ok(await supabase.from('teachers').update(row).eq('id', id).select('id').single()); return id; }
-  return (ok(await supabase.from('teachers').insert(row).select('id').single()) as Row).id;
+export async function saveTeacher(v: { full_name: string; phone: string; specialization: string; status: string; monthly_salary?: number }, id?: string): Promise<string> {
+  const row = { full_name: v.full_name, phone: nz(v.phone), specialization: nz(v.specialization), status: v.status === 'active' ? 'active' : 'on_leave' };
+  let tid = id;
+  if (id) ok(await supabase.from('teachers').update(row).eq('id', id).select('id').single());
+  else tid = (ok(await supabase.from('teachers').insert(row).select('id').single()) as Row).id;
+  // الراتب في جدول خاص بالمدير؛ نكتبه فقط إن وُجدت قيمة (المدير)
+  if (tid && v.monthly_salary !== undefined) {
+    const { error } = await supabase.from('teacher_salaries').upsert({ teacher_id: tid, monthly_salary: v.monthly_salary }, { onConflict: 'teacher_id' });
+    if (error) throw new Error(error.message);
+  }
+  return tid as string;
 }
+
 export async function saveProgram(v: { name: string; description: string }, id?: string): Promise<string> {
   if (id) { ok(await supabase.from('programs').update({ name: v.name }).eq('id', id).select('id').single()); return id; }
   return (ok(await supabase.from('programs').insert({ name: v.name, track: 'adults' }).select('id').single()) as Row).id;
@@ -352,8 +362,12 @@ export async function deleteMinistryRequest(id: string) {
 }
 
 export interface PaymentInput { student_id: string; amount: number; paid_at: string; note: string; method: Payment['method'] }
-export async function addPayment(p: PaymentInput): Promise<string> {
-  return (ok(await supabase.from('payments').insert({ student_id: p.student_id, amount: p.amount, paid_at: p.paid_at, note: nz(p.note), method: p.method }).select('id').single()) as Row).id;
+export async function addPayment(p: PaymentInput & { fee_total?: number }): Promise<string> {
+  const { data, error } = await supabase.rpc('collect_payment', {
+    p_student: p.student_id, p_amount: p.amount, p_date: p.paid_at, p_note: p.note || null, p_method: p.method, p_fee_total: p.fee_total ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return data as string;
 }
 export async function updatePayment(id: string, p: Omit<PaymentInput, 'student_id'>) {
   ok(await supabase.from('payments').update({ amount: p.amount, paid_at: p.paid_at, note: nz(p.note), method: p.method }).eq('id', id).select('id').single());

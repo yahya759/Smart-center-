@@ -25,6 +25,7 @@ interface TrainersPageProps {
   attendanceRecords: AttendanceRecord[];
   onAddObservation: (o: Omit<ClassObservation, 'id'>) => void;
   onCopyLink: (text: string, msg: string) => void;
+  canSeeMoney?: boolean;
 }
 
 const Stars: React.FC<{ value: number; size?: string }> = ({ value, size = 'w-4 h-4' }) => (
@@ -48,6 +49,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
   attendanceRecords,
   onAddObservation,
   onCopyLink,
+  canSeeMoney = true,
 }) => {
   const [obsFor, setObsFor] = useState<Teacher | null>(null);
   const [obsClass, setObsClass] = useState('');
@@ -197,7 +199,7 @@ export const TrainersPage: React.FC<TrainersPageProps> = ({
                   <div className="flex justify-between"><span className="text-muted">حضور طلابه</span><span className="font-bold tabular-nums">{studentsAtt != null ? `${studentsAtt}%` : '—'}</span></div>
                   <div className="flex justify-between"><span className="text-muted">الساعات التدريبية</span><span className="font-bold tabular-nums">{hours ? `${hours} ساعة` : '—'}</span></div>
                   <div className="flex justify-between"><span className="text-muted">تقييم الحصص</span><span className="font-bold tabular-nums">{obs.length ? `${obs.length} • متوسط ${obsAvg}` : 'لا تقييمات حصص'}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">المستحقات هذا الشهر</span><span className="font-bold tabular-nums">{teacher.monthly_salary ? fmtMoney(sm.due) : 'الراتب لم يُحدد'}</span></div>
+                  {canSeeMoney && <div className="flex justify-between"><span className="text-muted">المستحقات هذا الشهر</span><span className="font-bold tabular-nums">{teacher.monthly_salary ? fmtMoney(sm.due) : 'الراتب لم يُحدد'}</span></div>}
                 </div>
 
                 {/* الشعب (قابلة للطي) */}

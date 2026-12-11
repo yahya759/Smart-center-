@@ -57,9 +57,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <Field label="اسم المركز">
               <input className={inputCls} value={centerName} onChange={(e) => setCenterName(e.target.value)} />
             </Field>
-            <Field label="أيام العمل في الشهر (لحساب مستحقات المدربين)">
-              <input className={inputCls} type="number" min={1} max={31} value={wd} onChange={(e) => setWd(Math.max(1, Number(e.target.value) || 1))} />
-            </Field>
+            {isAdmin && (
+              <Field label="أيام العمل في الشهر (لحساب مستحقات المدربين)">
+                <input className={inputCls} type="number" min={1} max={31} value={wd} onChange={(e) => setWd(Math.max(1, Number(e.target.value) || 1))} />
+              </Field>
+            )}
             <Field label="حد التنبيه للغياب الشهري للطالب (أيام)">
               <input className={inputCls} type="number" min={1} max={30} value={absence} onChange={(e) => setAbsence(Math.max(1, Number(e.target.value) || 1))} />
             </Field>
@@ -117,7 +119,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </form>
       </Card>
 
-      <Card title="المستخدمون وصلاحيات الدخول" right={<Users className="w-5 h-5 text-brand-primary" />}>
+      {isAdmin && <Card title="المستخدمون وصلاحيات الدخول" right={<Users className="w-5 h-5 text-brand-primary" />}>
         {pending.length > 0 && (
           <p className="flex items-center gap-2 text-sm font-bold text-att-late mb-3">
             {pending.length} حساب بانتظار موافقتك، اختر صلاحيته من القائمة.
@@ -143,7 +145,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         <p className="flex items-center gap-1.5 text-xs text-att-present font-semibold mt-4">
           <CheckCircle2 className="w-4 h-4" /> الداتا محمية: لا يرى بيانات الطلاب إلا المدير والسكرتارية.
         </p>
-      </Card>
+      </Card>}
     </div>
   );
 };

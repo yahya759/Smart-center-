@@ -43,6 +43,7 @@ interface Props {
     id?: string
   ) => Promise<boolean>;
   onDeletePayment: (id: string) => void;
+  canSeeMoney?: boolean;
 }
 
 export const AcademicPage: React.FC<Props> = ({
@@ -64,6 +65,7 @@ export const AcademicPage: React.FC<Props> = ({
   payments,
   onSavePayment,
   onDeletePayment,
+  canSeeMoney = true,
 }) => {
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -123,7 +125,7 @@ export const AcademicPage: React.FC<Props> = ({
       <Tabs
         tabs={[
           { id: 'academic', label: 'الإدارة الأكاديمية' },
-          { id: 'finance', label: 'الإدارة المالية' },
+          { id: 'finance', label: canSeeMoney ? 'الإدارة المالية' : 'التحصيل' },
         ]}
         active={tab}
         onChange={setTab}
@@ -209,7 +211,20 @@ export const AcademicPage: React.FC<Props> = ({
         </>
       )}
 
-      {tab === 'finance' && (
+      {tab === 'finance' && !canSeeMoney && (
+        <Card title="تحصيل الرسوم">
+          <p className="text-sm text-muted mb-4">ابحث عن الطالب بالاسم أو الجوال، وسجّل المبلغ اللي دفعه.</p>
+          <button
+            type="button"
+            className="h-12 px-6 rounded-full bg-brand-gold hover:bg-brand-gold-hover text-brand-navy text-base font-extrabold inline-flex items-center gap-2 transition-colors"
+            onClick={() => { setEditingPayment(null); setModal('collect'); }}
+          >
+            <HandCoins className="w-5 h-5" />تحصيل
+          </button>
+        </Card>
+      )}
+
+      {tab === 'finance' && canSeeMoney && (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <Field label="الشهر">
@@ -324,6 +339,7 @@ export const AcademicPage: React.FC<Props> = ({
         students={liveStudents}
         editing={editingPayment}
         onSave={onSavePayment}
+        canSeeMoney={canSeeMoney}
       />
       <ConvModal open={modal === 'conv'} onClose={() => setModal(null)} students={liveStudents} teachers={teachers} onSave={onAddConvEval} />
       <PlacementModal open={modal === 'placement'} onClose={() => setModal(null)} students={liveStudents} onSave={onAddPlacement} />
@@ -455,7 +471,8 @@ const CollectModal: React.FC<{
     v: { student_id: string; amount: number; paid_at: string; note: string; method: PayMethod; fee_total?: number },
     id?: string
   ) => Promise<boolean>;
-}> = ({ open, onClose, students, editing, onSave }) => {
+  canSeeMoney: boolean;
+}> = ({ open, onClose, students, editing, onSave, canSeeMoney }) => {
   const [sid, setSid] = useState('');
   const [feeTotal, setFeeTotal] = useState('');
   const [amount, setAmount] = useState('');
@@ -546,7 +563,7 @@ const CollectModal: React.FC<{
             </div>
 
             <Field label={total === 0 ? 'إجمالي رسوم الدورة (₪) — لم تُحدد بعد، اكتبها' : 'إجمالي رسوم الدورة (₪)'}>
-              <input className={inputCls} type="number" min={0} value={feeTotal} onChange={(e) => setFeeTotal(e.target.value)} />
+              <input className={inputCls} type="number" min={0} value={feeTotal} readOnly={!canSeeMoney && (student?.fee_total ?? 0) > 0} onChange={(e) => setFeeTotal(e.target.value)} />
             </Field>
 
             <Field label="المبلغ المدفوع الآن (₪)">

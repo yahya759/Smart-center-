@@ -218,7 +218,7 @@ export default function App() {
     [
       'students', 'enrollments', 'groups', 'teachers', 'programs', 'attendance_records', 'staff_attendance',
       'placement_tests', 'conversation_evals', 'trainer_evaluations', 'class_observations', 'expenses',
-      'certificates', 'ministry_records', 'ministry_requests', 'payments', 'fluent_profiles', 'leads', 'settings', 'profiles',
+      'certificates', 'ministry_records', 'ministry_requests', 'payments', 'teacher_salaries', 'fluent_profiles', 'leads', 'settings', 'profiles',
     ].forEach((table) => channel.on('postgres_changes', { event: '*', schema: 'public', table }, trigger));
     channel.subscribe();
     // شبكة أمان: مزامنة دورية كل 30 ثانية والتبويب ظاهر (لو انقطع الاتصال اللحظي)
@@ -306,7 +306,7 @@ export default function App() {
   const handleOpenAddTrainer = () => { setEditingTrainer(null); setTrainerFormOpen(true); };
   const handleOpenEditTrainer = (trainer: Teacher) => { setEditingTrainer(trainer); setTrainerFormOpen(true); };
   const handleSubmitTrainer = async (values: TrainerFormValues, editingId?: string) => {
-    const ok = await run(() => api.saveTeacher(values, editingId), editingId ? 'تم تحديث بيانات المدرب' : 'تمت إضافة المدرب بنجاح');
+    const ok = await run(() => api.saveTeacher(canSeeMoney ? values : { ...values, monthly_salary: undefined }, editingId), editingId ? 'تم تحديث بيانات المدرب' : 'تمت إضافة المدرب بنجاح');
     if (ok) { setTrainerFormOpen(false); setEditingTrainer(null); }
   };
 
@@ -375,7 +375,9 @@ export default function App() {
 
   const centerName = typeof settings.center_name === 'string' && settings.center_name.trim() ? (settings.center_name as string) : DEFAULT_CENTER_NAME;
   useEffect(() => { document.title = centerName; }, [centerName]);
-  const isAdmin = profiles.find((p) => p.id === userId)?.role === 'admin';
+  const myRole = profiles.find((p) => p.id === userId)?.role ?? '';
+  const isAdmin = myRole === 'admin';
+  const canSeeMoney = isAdmin; // السكرتارية لا ترى الأرباح والرواتب والمحصّل والمصاريف
   const handleSaveSettings = async (v: { center_name: string; absence_threshold: number; work_days: number }) => {
     await run(async () => {
       await api.saveSetting('center_name', v.center_name);
@@ -445,9 +447,12 @@ export default function App() {
     id?: string
   ) =>
     run(async () => {
-      if (v.fee_total !== undefined) await api.setStudentFee(v.student_id, v.fee_total);
-      if (id) await api.updatePayment(id, v);
-      else await api.addPayment(v);
+      if (id) {
+        if (v.fee_total !== undefined) await api.setStudentFee(v.student_id, v.fee_total);
+        await api.updatePayment(id, v);
+      } else {
+        await api.addPayment(v);
+      }
     }, id ? 'تم تعديل الدفعة' : 'تم تسجيل الدفعة');
   const handleDeletePayment = (id: string) => run(() => api.deletePayment(id), 'تم حذف الدفعة');
 
@@ -594,6 +599,7 @@ export default function App() {
 
           {activePage === 'trainers' && (
             <TrainersPage
+              canSeeMoney={canSeeMoney}
               students={students}
               teachers={teachers}
               classes={classes}
@@ -669,6 +675,7 @@ export default function App() {
 
           {activePage === 'staff-attendance' && (
             <StaffAttendancePage
+              canSeeMoney={canSeeMoney}
               teachers={teachers}
               records={staffAttendance}
               workDays={workDays}
@@ -679,6 +686,7 @@ export default function App() {
 
           {activePage === 'academic' && (
             <AcademicPage
+              canSeeMoney={canSeeMoney}
               students={students}
               teachers={teachers}
               classes={classes}
@@ -762,6 +770,7 @@ export default function App() {
 
       {/* Drawers & Modals */}
       <StudentForm
+        feesLocked={!canSeeMoney}
         open={studentFormOpen}
         editingStudent={editingStudent}
         existingStudents={students}
@@ -775,6 +784,7 @@ export default function App() {
       />
 
       <TrainerForm
+        showSalary={canSeeMoney}
         open={trainerFormOpen}
         editingTrainer={editingTrainer}
         onClose={() => {

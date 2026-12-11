@@ -17,6 +17,7 @@ interface Props {
   workDays: number;
   onChangeWorkDays: (n: number) => void;
   onSave: (date: string, entries: { teacherId: string; status: StaffStatus; note: string }[]) => void;
+  canSeeMoney?: boolean;
 }
 
 const OPTIONS: { v: StaffStatus; label: string; on: string }[] = [
@@ -26,7 +27,7 @@ const OPTIONS: { v: StaffStatus; label: string; on: string }[] = [
   { v: 'excused', label: 'بعذر', on: 'bg-att-excused text-white border-att-excused' },
 ];
 
-export const StaffAttendancePage: React.FC<Props> = ({ teachers, records, workDays, onChangeWorkDays, onSave }) => {
+export const StaffAttendancePage: React.FC<Props> = ({ teachers, records, workDays, onChangeWorkDays, onSave, canSeeMoney = true }) => {
   const [tab, setTab] = useState('mark');
   const [date, setDate] = useState(todayISO());
   const [month, setMonth] = useState(monthKey(todayISO()));
@@ -49,7 +50,7 @@ export const StaffAttendancePage: React.FC<Props> = ({ teachers, records, workDa
       <Tabs
         tabs={[
           { id: 'mark', label: 'تسجيل الدوام' },
-          { id: 'report', label: 'المستحقات الشهرية' },
+          ...(canSeeMoney ? [{ id: 'report', label: 'المستحقات الشهرية' }] : []),
         ]}
         active={tab}
         onChange={setTab}
@@ -116,7 +117,7 @@ export const StaffAttendancePage: React.FC<Props> = ({ teachers, records, workDa
         </>
       )}
 
-      {tab === 'report' && (
+      {tab === 'report' && canSeeMoney && (
         <>
           <div className="flex flex-wrap items-end gap-3">
             <Field label="الشهر"><input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={inputCls} /></Field>
